@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our Little Scrapbook</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:wght@500;600&family=Caveat:wght@500&display=swap">
+<style>
+:root{--berry:#8C2433;--paper:#FAF3E3;--card:#FFFFF0;--ink:#5A3A2E;--rose:#E8B4B8}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:'Cormorant Garamond',Georgia,serif;font-size:19px}
+header{background:var(--berry);color:#FFFFF0;padding:12px 20px;border-bottom:4px dashed var(--rose);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{margin:0;font-family:'Pinyon Script',cursive;font-weight:400;font-size:clamp(32px,7vw,50px)}
+main{max-width:1100px;margin:0 auto;padding:16px}
+button,select,input{font-family:inherit;font-size:18px;color:var(--ink)}
+.b{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--berry);background:var(--card);color:var(--berry);font-weight:600;cursor:pointer}
+.b.on{background:var(--berry);color:#FFFFF0}
+header .b{border-color:#FFFFF0}
+input,select{min-height:44px;padding:0 14px;border:2px solid var(--berry);border-radius:22px;background:var(--card);box-sizing:border-box}
+.tabs,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.card{max-width:380px;margin:30px auto;background:var(--card);border:3px dashed var(--berry);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.card h2{margin:0;color:var(--berry)}
+.m{color:var(--berry);font-weight:600;margin:6px 0}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:28px 18px;padding:26px 14px;border:3px dashed var(--berry);border-radius:10px;background-color:var(--card);background-image:repeating-linear-gradient(0deg,rgba(140,36,51,.10) 0 24px,transparent 24px 48px),repeating-linear-gradient(90deg,rgba(140,36,51,.10) 0 24px,transparent 24px 48px);min-height:200px}
+.empty{grid-column:1/-1;text-align:center;font-size:24px;padding:30px}
+.pol{position:relative;background:var(--card);padding:12px;box-shadow:0 6px 14px rgba(0,0,0,.25);transform:rotate(var(--r));transition:transform .2s}
+.pol:hover{transform:rotate(0)}
+.pol:before{content:"";position:absolute;top:-11px;left:30%;width:40%;height:22px;background:var(--rose);opacity:.85;transform:rotate(-3deg)}
+.ph{position:relative;aspect-ratio:1;overflow:hidden;background:var(--rose)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ds{position:absolute;right:5px;bottom:5px;background:rgba(60,38,30,.75);color:#FFFFF0;font-size:14px;font-weight:600;padding:0 6px}
+.cap{font-family:'Caveat',cursive;font-size:24px;text-align:center;margin:8px 0 0;min-height:30px}
+.by{text-align:center;font-weight:600;color:var(--berry)}
+.pol .b{min-height:40px;padding:0 12px;font-size:17px}
+.cm{font-family:'Caveat',cursive;font-size:21px;line-height:1.1;background:var(--paper);padding:6px 10px;margin:6px 0;box-shadow:0 2px 5px rgba(0,0,0,.18)}
+.pol input{flex:1;min-width:0;font-size:17px}
+</style>
+</head>
+<body>
+<header><h1>Our Little Scrapbook</h1><div id="me"></div></header>
+<main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+<script>
+const SB=supabase.createClient('https://nmfqsiekhqbxdqecwjrs.supabase.co','sb_publishable_ui7XTq7W9QJ8npHcjQqn1g_czhpJwyc');
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x.startsWith('on'))e[x]=v;else if(x==='class')e.className=v;else e.setAttribute(x,v)}k.flat(2).forEach(c=>{if(c!=null&&c!==false)e.append(c)});return e};
+const F={n:'none',w:'sepia(.35) saturate(1.3) contrast(1.05)',f:'contrast(.85) brightness(1.1) saturate(.7)',b:'grayscale(1) contrast(1.05)',d:'brightness(1.1) contrast(.9) saturate(1.2) blur(.6px)',v:'sepia(.7) contrast(.95)'};
+const FN={n:'No filter',w:'Warm film',f:'Faded',b:'Black & white',d:'Dreamy',v:'Vintage'};
+let U=null,folders=[],cur=null,posts=[],msg='',armed='';
+const say=m=>{msg=m;render()};
+const tilt=id=>{let n=0;for(const c of id)n=(n*31+c.charCodeAt(0))%97;return (n%9)-4};
+const act=async f=>{try{const r=await f();if(r&&r.error)throw r.error;msg='';armed='';await loadFolders()}catch(e){msg=e.message||'Something went wrong'}render()};
+async function boot(){await loadFolders()}
+async function loadFolders(){
+ const r=await SB.from('folders').select('id,name,creator,members(user_id,profiles(username))').order('created_at');
+ folders=r.data||[];if(!folders.find(f=>f.id===cur))cur=folders[0]?.id||null;await loadPosts()}
+async function loadPosts(){posts=[];if(!cur)return;
+ const r=await SB.from('posts').select('*,profiles(username),reactions(user_id),comments(id,body,created_at,profiles(username))').eq('folder_id',cur).order('created_at',{ascending:false});
+ posts=r.data||[]}
+function shrink(file){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,1080/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('Could not read that photo')),'image/jpeg',.8)};im.onerror=()=>no(new Error('Could not read that photo'));im.src=u})}
+function auth(){
+ const u=h('input',{placeholder:'Username',autocomplete:'username','aria-label':'Username'}),p=h('input',{type:'password',placeholder:'Password (6+ characters)',autocomplete:'current-password','aria-label':'Password'}),c=h('input',{placeholder:'Site code (sign up only)','aria-label':'Site code'});
+ const name=()=>u.value.trim().toLowerCase(),em=()=>name()+'@friends-scrapbook.com';
+ return h('div',{class:'card'},h('h2',{},'Welcome, friend'),u,p,c,
+  h('div',{class:'row'},
+   h('button',{class:'b on',onclick:async()=>{const r=await SB.auth.signInWithPassword({email:em(),password:p.value});if(r.error)return say('Wrong username or password.');U=r.data.user;await boot();render()}},'Sign in'),
+   h('button',{class:'b',onclick:async()=>{const r=await SB.auth.signUp({email:em(),password:p.value,options:{data:{username:name(),code:c.value.trim()}}});if(r.error)return say('Could not sign up. Check the site code, use 3-20 letters, numbers or _ for the username, and 6+ characters for the password.');if(r.data.session){U=r.data.user;await boot();render()}else say('Account made! Now sign in.')}},'Sign up')),
+  h('p',{class:'m',role:'status'},msg))}
+function postCard(p){
+ const mineP=p.author===U.id,liked=p.reactions.some(r=>r.user_id===U.id),d=new Date(p.created_at),z=n=>String(n).padStart(2,'0');
+ const url=SB.storage.from('photos').getPublicUrl(p.path).data.publicUrl;
+ const ci=h('input',{placeholder:'Leave a note…','aria-label':'Comment'});
+ const send=()=>{const t=ci.value.trim();if(t)act(()=>SB.from('comments').insert({post_id:p.id,body:t}))};
+ ci.onkeydown=e=>{if(e.key==='Enter')send()};
+ return h('article',{class:'pol',style:'--r:'+tilt(p.id)+'deg'},
+  h('div',{class:'ph'},h('img',{src:url,alt:p.caption||'Photo',style:'filter:'+(F[p.filter]||'none')}),h('span',{class:'ds'},z(d.getMonth()+1)+'·'+z(d.getDate())+'·’'+String(d.getFullYear()).slice(2))),
+  h('div',{class:'cap'},p.caption||''),h('div',{class:'by'},'@'+(p.profiles?.username||'friend')),
+  h('div',{class:'row'},
+   h('button',{class:'b'+(liked?' on':''),onclick:()=>act(()=>liked?SB.from('reactions').delete().eq('post_id',p.id).eq('user_id',U.id):SB.from('reactions').insert({post_id:p.id}))},'♥ '+p.reactions.length),
+   mineP&&h('button',{class:'b',onclick:()=>{if(armed===p.id)act(async()=>{await SB.storage.from('photos').remove([p.path]);return SB.from('posts').delete().eq('id',p.id)});else{armed=p.id;render()}}},armed===p.id?'Sure?':'Delete')),
+  [...p.comments].sort((a,b)=>a.created_at<b.created_at?-1:1).map(c=>h('div',{class:'cm'},h('b',{},'@'+(c.profiles?.username||'friend')+' '),c.body)),
+  h('div',{class:'row'},ci,h('button',{class:'b',onclick:send},'Post')))}
+function app(){
+ const f=folders.find(x=>x.id===cur),isMem=f&&f.members.some(m=>m.user_id===U.id),owner=f&&f.creator===U.id;
+ const nf=h('input',{placeholder:'New folder name','aria-label':'New folder name'});
+ const tabs=h('div',{class:'tabs'},folders.map(x=>h('button',{class:'b'+(x.id===cur?' on':''),onclick:async()=>{cur=x.id;armed='';await loadPosts();render()}},x.name)),nf,
+  h('button',{class:'b',onclick:()=>{const n=nf.value.trim();if(n)act(async()=>{const r=await SB.from('folders').insert({name:n}).select().single();if(r.data)cur=r.data.id;return r})}},'+ New folder'));
+ const out=[tabs,h('p',{class:'m',role:'status'},msg)];
+ if(!f){out.push(h('div',{class:'board'},h('div',{class:'empty'},'Make your first folder to start.')));return out}
+ out.push(h('div',{},h('strong',{},'Members: '),f.members.map(m=>'@'+(m.profiles?.username||'friend')).join(', ')));
+ if(owner){const iv=h('input',{placeholder:'Invite by username','aria-label':'Invite by username'});
+  out.push(h('div',{class:'row'},iv,h('button',{class:'b on',onclick:()=>act(async()=>{const n=iv.value.trim().toLowerCase().replace('@','');const r=await SB.from('profiles').select('id').eq('username',n).maybeSingle();if(!r.data)throw new Error('No friend with that username.');return SB.from('members').insert({folder_id:cur,user_id:r.data.id})})},'Invite')))}
+ if(isMem){const file=h('input',{type:'file',accept:'image/*','aria-label':'Photo'}),cap=h('input',{placeholder:'Caption',maxlength:'140','aria-label':'Caption'}),fl=h('select',{'aria-label':'Filter'},Object.keys(F).map(k=>h('option',{value:k},FN[k])));
+  out.push(h('div',{class:'row'},file,cap,fl,h('button',{class:'b on',onclick:()=>{if(!file.files[0])return say('Pick a photo first.');act(async()=>{const b=await shrink(file.files[0]),path=cur+'/'+crypto.randomUUID()+'.jpg';const up=await SB.storage.from('photos').upload(path,b,{contentType:'image/jpeg'});if(up.error)return up;return SB.from('posts').insert({folder_id:cur,path,caption:cap.value.trim(),filter:fl.value})})}},'+ Add photo')))}
+ else out.push(h('p',{class:'m'},'You can look, react and comment. Ask the folder’s creator to invite you to add photos.'));
+ out.push(h('div',{class:'board'},posts.length?posts.map(postCard):h('div',{class:'empty'},'No photos yet.')));
+ return out}
+function render(){
+ $me=document.getElementById('me');$me.replaceChildren(U?h('span',{},'Signed in ',h('button',{class:'b',onclick:async()=>{await SB.auth.signOut();U=null;folders=[];posts=[];cur=null;render()}},'Sign out')):'');
+ document.getElementById('app').replaceChildren(...[].concat(U?app():auth()))}
+(async()=>{const s=await SB.auth.getSession();U=s.data.session?.user||null;if(U)await boot();render()})();
+</script>
+</body>
+</html>
