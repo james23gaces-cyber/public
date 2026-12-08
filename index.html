@@ -11,7 +11,8 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:'Cormorant Ga
 header{background:var(--berry);color:#FFFFF0;padding:12px 20px;border-bottom:4px dashed var(--rose);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 h1{margin:0;font-family:'Pinyon Script',cursive;font-weight:400;font-size:clamp(36px,8vw,56px)}
 h3{margin:4px 0;color:var(--berry)}
-main{max-width:1100px;margin:0 auto;padding:16px 16px 300px}
+main{max-width:1100px;margin:0 auto;padding:16px 16px 480px}
+body.dockmin main{padding-bottom:100px}
 button,select,input{font-family:inherit;font-size:18px;color:var(--ink)}
 .b{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--berry);background:var(--card);color:var(--berry);font-weight:600;cursor:pointer}
 .b.on{background:var(--berry);color:#FFFFF0}
@@ -44,7 +45,7 @@ input,select{min-height:44px;padding:0 14px;border:2px solid var(--berry);border
 .empty{grid-column:1/-1;text-align:center;font-size:24px;padding:30px}
 .pol{position:relative;background:var(--card);padding:12px;box-shadow:0 6px 14px rgba(0,0,0,.25);transform:rotate(var(--r));transition:transform .2s}
 .pol:hover{transform:rotate(0)}
-.pol:before{content:"";position:absolute;top:-11px;left:30%;width:40%;height:22px;background:var(--rose);opacity:.85;transform:rotate(-3deg);z-index:3}
+.pol:before{content:"";position:absolute;top:-11px;left:30%;width:40%;height:22px;background:var(--tape,var(--rose));opacity:.85;transform:rotate(-3deg);z-index:3}
 .ph{position:relative;overflow:hidden;background:var(--rose);cursor:zoom-in}
 .ph>img:first-child{width:100%;height:auto;display:block}
 .ds{position:absolute;right:5px;bottom:5px;background:rgba(60,38,30,.75);color:#FFFFF0;font-size:14px;font-weight:600;padding:0 6px;z-index:2}
@@ -68,11 +69,16 @@ input,select{min-height:44px;padding:0 14px;border:2px solid var(--berry);border
 .f-film{background:#2A1E1A}.f-film .cap,.f-film .by{color:#FFFFF0}.f-film .ph{border-left:12px dotted #FFFFF0;border-right:12px dotted #FFFFF0;box-sizing:border-box;background:#000}
 .f-rose{background:var(--rose)}
 .foot{text-align:center;font-size:15px;opacity:.7}
-#dock{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#8C2433;color:#FFFFF0;padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 12px rgba(0,0,0,.3);border-top:3px dashed #E8B4B8;display:none}
+#dock{max-height:70vh;overflow-y:auto;position:fixed;left:0;right:0;bottom:0;z-index:40;background:#8C2433;color:#FFFFF0;padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 12px rgba(0,0,0,.3);border-top:3px dashed #E8B4B8;display:none}
 #dock .dh{display:flex;justify-content:space-between;align-items:center;gap:8px}
 #dock h3{margin:0;color:#FFFFF0;font-family:'Caveat',cursive;font-size:24px}
 #dock .dr{display:flex;gap:10px;overflow-x:auto;padding:6px 0}
-#dock .cas{flex:0 0 170px;background:#6E1A27}
+#dock .cas{flex:0 0 250px;background:#6E1A27;padding:12px}
+#dock .lab{font-size:22px;padding:3px 10px}
+#dock .reels{margin:10px 0}
+#dock .reel{width:46px;height:46px;border-width:7px}
+#dock .tape{width:70px;height:6px}
+#dock .cas .b{min-height:40px;font-size:18px}
 #dock .dp{text-align:center}#dock .dp iframe{width:100%;max-width:520px;display:block;border:0;border-radius:10px;margin:6px auto}
 #dock .dp iframe.yt{width:200px;max-width:100%;height:200px}
 #dock .dp a{color:#FFFFF0}
@@ -80,12 +86,25 @@ input,select{min-height:44px;padding:0 14px;border:2px solid var(--berry);border
 #dock.min .dp,#dock.min .dr,#dock.min .da{display:none!important}
 #dock .b.on{background:#FFFFF0;color:#8C2433}
 #dock .cas.on .reel{animation:spin 4s linear infinite}
+#ban{display:none;align-items:center;justify-content:center;gap:12px;padding:8px 12px;font-weight:600;font-size:21px;text-align:center}
+body[data-theme=xmas]{--chk:rgba(63,90,58,.14);--tape:rgba(63,90,58,.65)}
+body[data-theme=val]{--chk:rgba(176,58,72,.13);--tape:rgba(176,58,72,.6)}
+@media (prefers-color-scheme:light){body[data-theme=xmas]{--paper:#F3EEDD}body[data-theme=val]{--paper:#FBE9EA}}
+body[data-theme=xmas] #ban{background:#3F5A3A;color:#FFFFF0}
+body[data-theme=val] #ban{background:#B03A48;color:#FFFFF0}
+body[data-theme=xmas] header,body[data-theme=val] header{border-bottom-style:dotted}
+#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:30}
+#fx span{position:absolute;top:-40px;animation:fall linear infinite;opacity:.8}
+body[data-theme=xmas] #fx span{color:#9DB4C0}body[data-theme=val] #fx span{color:#B03A48;opacity:.5}
+@keyframes fall{to{transform:translateY(115vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#fx{display:none}}
 </style>
 </head>
 <body>
 <header><h1>Memento</h1><div id="me"></div></header>
+<div id="ban" role="status"></div>
 <main id="app"></main>
-<p class="foot">Memento · v12</p>
+<p class="foot">Memento · v13</p>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script>
 const SB=supabase.createClient('https://nmfqsiekhqbxdqecwjrs.supabase.co','sb_publishable_ui7XTq7W9QJ8npHcjQqn1g_czhpJwyc');
@@ -206,7 +225,7 @@ function app(){
 const dock=h('div',{id:'dock'}),dTitle=h('h3',{},'Mixtape'),dPlay=h('div',{class:'dp'}),dRow=h('div',{class:'dr'}),dAdd=h('div',{class:'row da'}),DK={};let NOW=null;
 const ti=el('ti',()=>h('input',{placeholder:'Paste a Spotify or YouTube link','aria-label':'Music link'}));
 dAdd.append(ti,h('button',{class:'b on',onclick:()=>{const u=ti.value.trim();if(!emb(u))return say('Paste a Spotify or YouTube song, album or playlist link.');act(async()=>{const r=await SB.from('tracks').insert({folder_id:cur,url:u});if(!r.error)ti.value='';return r})}},'Add'));
-dock.append(h('div',{class:'dh'},dTitle,h('button',{class:'b',onclick:e=>{dock.classList.toggle('min');e.target.textContent=dock.classList.contains('min')?'Show':'Hide'}},'Hide')),dPlay,dRow,dAdd);
+dock.append(h('div',{class:'dh'},dTitle,h('button',{class:'b',onclick:e=>{dock.classList.toggle('min');const m=dock.classList.contains('min');e.target.textContent=m?'Show':'Hide';document.body.classList.toggle('dockmin',m)}},'Hide')),dPlay,dRow,dAdd);
 document.body.append(dock);
 function showNow(){
  dPlay.replaceChildren();const t=tracks.find(x=>x.id===NOW);
@@ -234,6 +253,20 @@ function render(){
  if(ae&&ae.matches&&ae.matches('input,select')&&document.contains(ae)){ae.focus();try{if(ss!=null)ae.setSelectionRange(ss,se)}catch(e){}}
  updDock()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov.view').forEach(o=>o.remove())});
+const ban=document.getElementById('ban'),fx=h('div',{id:'fx','aria-hidden':'true'});document.body.append(fx);
+const GLOBE='<svg width="46" height="56" viewBox="0 0 120 150" aria-hidden="true"><rect x="24" y="108" width="72" height="32" rx="7" fill="#8C2433"/><circle cx="60" cy="62" r="52" fill="#E3EEF3" stroke="#9DB4C0" stroke-width="3"/><polygon points="60,22 42,50 78,50" fill="#3F5A3A"/><polygon points="60,36 36,70 84,70" fill="#3F5A3A"/><polygon points="60,54 30,92 90,92" fill="#3F5A3A"/><rect x="55" y="92" width="10" height="10" fill="#5A3A2E"/><ellipse cx="60" cy="99" rx="38" ry="9" fill="#fff"/><circle cx="30" cy="40" r="3" fill="#fff"/><circle cx="90" cy="36" r="3" fill="#fff"/><circle cx="96" cy="66" r="3" fill="#fff"/></svg>';
+function theme(){const q=location.hash.match(/theme=(\w+)/);if(q)return q[1]==='xmas'||q[1]==='val'?q[1]:'none';
+ const d=new Date(),m=d.getMonth()+1,day=d.getDate();
+ if(m===12||(m===1&&day<=2))return 'xmas';if(m===2&&day<=15)return 'val';return 'none'}
+function applyTheme(){
+ const t=theme();document.body.dataset.theme=t;fx.replaceChildren();ban.replaceChildren();ban.style.display=t==='none'?'none':'flex';
+ if(t==='none')return;
+ const g=t==='xmas'?'❄':'♥';
+ for(let i=0;i<22;i++)fx.append(h('span',{style:'left:'+Math.random()*100+'%;animation-duration:'+(8+Math.random()*10)+'s;animation-delay:-'+Math.random()*14+'s;font-size:'+(12+Math.random()*16)+'px'},g));
+ const globe=()=>{const x=h('span',{});x.innerHTML=GLOBE;return x};
+ if(t==='xmas')ban.append(globe(),h('span',{},'Merry Christmas! Snowy paper and holiday cheer are here until Jan 2.'),globe());
+ else ban.append(h('span',{},'Happy Valentine’s! Hearts and pink paper are here until Feb 15.'))}
+applyTheme();window.addEventListener('hashchange',applyTheme);
 (async()=>{const s=await SB.auth.getSession();U=s.data.session?.user||null;if(U)await boot();render()})();
 </script>
 </body>
