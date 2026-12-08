@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Our Little Scrapbook</title>
+<title>Memento</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:wght@500;600&family=Caveat:wght@500&display=swap">
 <style>
 :root{--berry:#8C2433;--paper:#FAF3E3;--card:#FFFFF0;--ink:#5A3A2E;--rose:#E8B4B8}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:'Cormorant Garamond',Georgia,serif;font-size:19px}
 header{background:var(--berry);color:#FFFFF0;padding:12px 20px;border-bottom:4px dashed var(--rose);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-h1{margin:0;font-family:'Pinyon Script',cursive;font-weight:400;font-size:clamp(32px,7vw,50px)}
+h1{margin:0;font-family:'Pinyon Script',cursive;font-weight:400;font-size:clamp(36px,8vw,56px)}
+h3{margin:4px 0;color:var(--berry)}
 main{max-width:1100px;margin:0 auto;padding:16px}
 button,select,input{font-family:inherit;font-size:18px;color:var(--ink)}
 .b{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--berry);background:var(--card);color:var(--berry);font-weight:600;cursor:pointer}
@@ -20,84 +21,135 @@ input,select{min-height:44px;padding:0 14px;border:2px solid var(--berry);border
 .card{max-width:380px;margin:30px auto;background:var(--card);border:3px dashed var(--berry);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:10px}
 .card h2{margin:0;color:var(--berry)}
 .m{color:var(--berry);font-weight:600;margin:6px 0}
+.panel{background:var(--card);border:2px dashed var(--berry);border-radius:10px;padding:10px 14px;margin:10px 0}
+.cas{background:var(--berry);border-radius:14px;padding:12px;margin:14px 0;box-shadow:0 6px 12px rgba(0,0,0,.3)}
+.lab{background:var(--paper);color:var(--ink);border-radius:6px;padding:4px 10px;font-family:'Caveat',cursive;font-size:22px;text-align:center}
+.reels{display:flex;justify-content:center;align-items:center;margin:10px 0}
+.reel{display:block;width:46px;height:46px;border-radius:50%;border:7px solid var(--rose);background:var(--card);box-sizing:border-box;position:relative;animation:spin 6s linear infinite}
+.reel:after{content:"";position:absolute;left:50%;top:1px;bottom:1px;width:4px;margin-left:-2px;background:var(--berry)}
+.tape{display:block;width:70px;height:6px;background:#2A1E1A;margin:0 -3px}
+.cas iframe{width:100%;display:block;border:0;border-radius:10px}
+.cas .row{justify-content:space-between;color:#FFFFF0}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.reel{animation:none}}
+.tb{width:54px;height:54px;border:2px solid var(--berry);background:var(--card);border-radius:8px;padding:2px;cursor:pointer}
+.tb.on{background:var(--rose)}.tb img{max-width:100%;max-height:100%}
+.x{border:none;background:none;color:var(--berry);font-size:22px;cursor:pointer;min-width:32px;min-height:44px}
 .board{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:28px 18px;padding:26px 14px;border:3px dashed var(--berry);border-radius:10px;background-color:var(--card);background-image:repeating-linear-gradient(0deg,rgba(140,36,51,.10) 0 24px,transparent 24px 48px),repeating-linear-gradient(90deg,rgba(140,36,51,.10) 0 24px,transparent 24px 48px);min-height:200px}
 .empty{grid-column:1/-1;text-align:center;font-size:24px;padding:30px}
 .pol{position:relative;background:var(--card);padding:12px;box-shadow:0 6px 14px rgba(0,0,0,.25);transform:rotate(var(--r));transition:transform .2s}
 .pol:hover{transform:rotate(0)}
-.pol:before{content:"";position:absolute;top:-11px;left:30%;width:40%;height:22px;background:var(--rose);opacity:.85;transform:rotate(-3deg)}
+.pol:before{content:"";position:absolute;top:-11px;left:30%;width:40%;height:22px;background:var(--rose);opacity:.85;transform:rotate(-3deg);z-index:3}
 .ph{position:relative;aspect-ratio:1;overflow:hidden;background:var(--rose)}
-.ph img{width:100%;height:100%;object-fit:cover;display:block}
-.ds{position:absolute;right:5px;bottom:5px;background:rgba(60,38,30,.75);color:#FFFFF0;font-size:14px;font-weight:600;padding:0 6px}
+.ph>img:first-child{width:100%;height:100%;object-fit:cover;display:block}
+.ds{position:absolute;right:5px;bottom:5px;background:rgba(60,38,30,.75);color:#FFFFF0;font-size:14px;font-weight:600;padding:0 6px;z-index:2}
+.stk{position:absolute;width:30%;transform:translate(-50%,-50%);pointer-events:none;z-index:2;user-select:none}
+.stk[data-s]{pointer-events:auto;cursor:grab;touch-action:none}
 .cap{font-family:'Caveat',cursive;font-size:24px;text-align:center;margin:8px 0 0;min-height:30px}
 .by{text-align:center;font-weight:600;color:var(--berry)}
-.pol .b{min-height:40px;padding:0 12px;font-size:17px}
-.cm{font-family:'Caveat',cursive;font-size:21px;line-height:1.1;background:var(--paper);padding:6px 10px;margin:6px 0;box-shadow:0 2px 5px rgba(0,0,0,.18)}
+.pol .b,.pol select{min-height:40px;padding:0 12px;font-size:17px}
+.cm{font-family:'Caveat',cursive;font-size:21px;line-height:1.1;background:var(--paper);color:var(--ink);padding:6px 10px;margin:6px 0;box-shadow:0 2px 5px rgba(0,0,0,.18)}
 .pol input{flex:1;min-width:0;font-size:17px}
+.f-stitch .ph:after{content:"";position:absolute;inset:8px;border:3px dashed #FFFFF0;pointer-events:none}
+.f-gold .ph:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 7px #D9A441,inset 0 0 0 10px #FFFFF0;pointer-events:none}
+.f-film{background:#2A1E1A}.f-film .cap,.f-film .by{color:#FFFFF0}.f-film .ph{border-left:12px dotted #FFFFF0;border-right:12px dotted #FFFFF0;box-sizing:border-box;background:#000}
+.f-rose{background:var(--rose)}
+.foot{text-align:center;font-size:15px;opacity:.7}
 </style>
 </head>
 <body>
-<header><h1>Our Little Scrapbook</h1><div id="me"></div></header>
+<header><h1>Memento</h1><div id="me"></div></header>
 <main id="app"></main>
+<p class="foot">Memento · v7</p>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script>
 const SB=supabase.createClient('https://nmfqsiekhqbxdqecwjrs.supabase.co','sb_publishable_ui7XTq7W9QJ8npHcjQqn1g_czhpJwyc');
 const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x.startsWith('on'))e[x]=v;else if(x==='class')e.className=v;else e.setAttribute(x,v)}k.flat(2).forEach(c=>{if(c!=null&&c!==false)e.append(c)});return e};
 const F={n:'none',w:'sepia(.35) saturate(1.3) contrast(1.05)',f:'contrast(.85) brightness(1.1) saturate(.7)',b:'grayscale(1) contrast(1.05)',d:'brightness(1.1) contrast(.9) saturate(1.2) blur(.6px)',v:'sepia(.7) contrast(.95)'};
 const FN={n:'No filter',w:'Warm film',f:'Faded',b:'Black & white',d:'Dreamy',v:'Vintage'};
-let U=null,folders=[],cur=null,posts=[],msg='',armed='';
+const FR={none:'Classic',stitch:'Stitched',gold:'Gold',film:'Film strip',rose:'Rose paper'};
+let PM={},U=null,ADM=false,folders=[],cur=null,posts=[],tracks=[],stk=[],sel=null,msg='',armed='';
 const say=m=>{msg=m;render()};
 const tilt=id=>{let n=0;for(const c of id)n=(n*31+c.charCodeAt(0))%97;return (n%9)-4};
+const pub=(b,p)=>SB.storage.from(b).getPublicUrl(p).data.publicUrl;
+const opt=(v,t,s)=>h('option',s?{value:v,selected:''}:{value:v},t);
 const act=async f=>{try{const r=await f();if(r&&r.error)throw r.error;msg='';armed='';await loadFolders()}catch(e){msg=e.message||'Something went wrong'}render()};
-async function boot(){try{await loadFolders()}catch(e){msg=e.message||'Could not load your folders'}}
+async function boot(){try{await loadFolders()}catch(e){msg=e.message||'Could not load'}}
 async function loadFolders(){
- const r=await SB.from('folders').select('id,name,creator,members(user_id,profiles(username))').order('created_at');
- if(r.error)throw r.error;folders=r.data||[];if(!folders.find(f=>f.id===cur))cur=folders[0]?.id||null;await loadPosts()}
-async function loadPosts(){posts=[];if(!cur)return;
- const r=await SB.from('posts').select('*,profiles!author(username),reactions(user_id),comments(id,body,created_at,profiles(username))').eq('folder_id',cur).order('created_at',{ascending:false});
- if(r.error)throw r.error;posts=r.data||[]}
-function shrink(file){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,1080/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('Could not read that photo')),'image/jpeg',.8)};im.onerror=()=>no(new Error('Could not read that photo'));im.src=u})}
+ const pr=await SB.from('profiles').select('id,username,is_admin');if(pr.error)throw pr.error;
+ PM={};(pr.data||[]).forEach(x=>{PM[x.id]=x.username;if(x.id===U.id)ADM=x.is_admin});
+ const r=await SB.from('folders').select('id,name,creator,members(user_id)').order('created_at');if(r.error)throw r.error;
+ folders=r.data||[];if(!folders.find(f=>f.id===cur))cur=folders[0]?.id||null;
+ const s=await SB.from('stickers').select('*').order('created_at');if(s.error)throw s.error;stk=s.data||[];
+ await loadPosts()}
+async function loadPosts(){posts=[];tracks=[];if(!cur)return;
+ const r=await SB.from('posts').select('*,reactions(user_id),comments(id,body,created_at,author)').eq('folder_id',cur).order('created_at',{ascending:false});
+ if(r.error)throw r.error;posts=r.data||[];
+ const t=await SB.from('tracks').select('*').eq('folder_id',cur).order('created_at');if(t.error)throw t.error;tracks=t.data||[]}
+function shrink(file,max,type,q){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('Could not read that image')),type,q)};im.onerror=()=>no(new Error('Could not read that image'));im.src=u})}
+function emb(u){try{const x=new URL(u),H=x.hostname.replace(/^www\.|^m\./,'');
+ if(H==='open.spotify.com'){const m=x.pathname.match(/\/(track|album|playlist|episode|show)\/([A-Za-z0-9]+)/);return m?'https://open.spotify.com/embed/'+m[1]+'/'+m[2]:null}
+ if(H==='youtu.be'){const v=x.pathname.split('/')[1];return v?'https://www.youtube.com/embed/'+encodeURIComponent(v):null}
+ if(H==='youtube.com'||H==='music.youtube.com'){const v=x.searchParams.get('v'),l=x.searchParams.get('list');if(v)return 'https://www.youtube.com/embed/'+encodeURIComponent(v);if(l)return 'https://www.youtube.com/embed/videoseries?list='+encodeURIComponent(l)}}catch(e){}return null}
 function auth(){
  const u=h('input',{placeholder:'Username',autocomplete:'username','aria-label':'Username'}),p=h('input',{type:'password',placeholder:'Password (6+ characters)',autocomplete:'current-password','aria-label':'Password'}),c=h('input',{placeholder:'Site code (sign up only)','aria-label':'Site code'});
  const name=()=>u.value.trim().toLowerCase(),em=()=>name()+'@friends-scrapbook.com';
- return h('div',{class:'card'},h('h2',{},'Welcome, friend'),u,p,c,
+ return h('div',{class:'card'},h('h2',{},'Welcome to Memento'),u,p,c,
   h('div',{class:'row'},
    h('button',{class:'b on',onclick:async()=>{const r=await SB.auth.signInWithPassword({email:em(),password:p.value});if(r.error)return say('Wrong username or password.');U=r.data.user;await boot();render()}},'Sign in'),
    h('button',{class:'b',onclick:async()=>{const r=await SB.auth.signUp({email:em(),password:p.value,options:{data:{username:name(),code:c.value.trim()}}});if(r.error)return say('Could not sign up. Check the site code, use 3-20 letters, numbers or _ for the username, and 6+ characters for the password.');if(r.data.session){U=r.data.user;await boot();render()}else say('Account made! Now sign in.')}},'Sign up')),
   h('p',{class:'m',role:'status'},msg))}
 function postCard(p){
- const mineP=p.author===U.id,liked=p.reactions.some(r=>r.user_id===U.id),d=new Date(p.created_at),z=n=>String(n).padStart(2,'0');
- const url=SB.storage.from('photos').getPublicUrl(p.path).data.publicUrl;
+ const own=p.author===U.id,liked=p.reactions.some(r=>r.user_id===U.id),d=new Date(p.created_at),z=n=>String(n).padStart(2,'0');
  const ci=h('input',{placeholder:'Leave a note…','aria-label':'Comment'});
  const send=()=>{const t=ci.value.trim();if(t)act(()=>SB.from('comments').insert({post_id:p.id,body:t}))};
  ci.onkeydown=e=>{if(e.key==='Enter')send()};
- return h('article',{class:'pol',style:'--r:'+tilt(p.id)+'deg'},
-  h('div',{class:'ph'},h('img',{src:url,alt:p.caption||'Photo',style:'filter:'+(F[p.filter]||'none')}),h('span',{class:'ds'},z(d.getMonth()+1)+'·'+z(d.getDate())+'·’'+String(d.getFullYear()).slice(2))),
-  h('div',{class:'cap'},p.caption||''),h('div',{class:'by'},'@'+(p.profiles?.username||'friend')),
+ const sts=(p.stickers||[]).map((s,i)=>{const a={class:'stk',src:pub('stickers',s.p),alt:'Sticker',draggable:'false',style:'left:'+s.x+'%;top:'+s.y+'%'};if(own)a['data-s']=p.id+':'+i;return h('img',a)});
+ const addSt=()=>{if(!sel)return say('Tap a sticker in the sticker row first.');act(()=>SB.from('posts').update({stickers:[...(p.stickers||[]),{p:sel,x:25+Math.random()*50,y:25+Math.random()*50}]}).eq('id',p.id))};
+ const del=()=>{if(armed===p.id)act(async()=>{await SB.storage.from('photos').remove([p.path]);return SB.from('posts').delete().eq('id',p.id)});else{armed=p.id;render()}};
+ return h('article',{class:'pol f-'+(p.frame||'none'),style:'--r:'+tilt(p.id)+'deg'},
+  h('div',{class:'ph'},h('img',{src:pub('photos',p.path),alt:p.caption||'Photo',style:'filter:'+(F[p.filter]||'none')}),h('span',{class:'ds'},z(d.getMonth()+1)+'·'+z(d.getDate())+'·’'+String(d.getFullYear()).slice(2)),sts),
+  h('div',{class:'cap'},p.caption||''),h('div',{class:'by'},'@'+(PM[p.author]||'friend')),
   h('div',{class:'row'},
    h('button',{class:'b'+(liked?' on':''),onclick:()=>act(()=>liked?SB.from('reactions').delete().eq('post_id',p.id).eq('user_id',U.id):SB.from('reactions').insert({post_id:p.id}))},'♥ '+p.reactions.length),
-   mineP&&h('button',{class:'b',onclick:()=>{if(armed===p.id)act(async()=>{await SB.storage.from('photos').remove([p.path]);return SB.from('posts').delete().eq('id',p.id)});else{armed=p.id;render()}}},armed===p.id?'Sure?':'Delete')),
-  [...p.comments].sort((a,b)=>a.created_at<b.created_at?-1:1).map(c=>h('div',{class:'cm'},h('b',{},'@'+(c.profiles?.username||'friend')+' '),c.body)),
+   own&&h('button',{class:'b',onclick:addSt},'+ Sticker'),
+   (own||ADM)&&h('button',{class:'b',onclick:del},armed===p.id?'Sure?':'Delete')),
+  own&&h('div',{class:'row'},h('select',{'aria-label':'Frame',onchange:e=>act(()=>SB.from('posts').update({frame:e.target.value}).eq('id',p.id))},Object.entries(FR).map(([k,v])=>opt(k,v,k===(p.frame||'none'))))),
+  [...p.comments].sort((a,b)=>a.created_at<b.created_at?-1:1).map(c=>h('div',{class:'cm'},h('b',{},'@'+(PM[c.author]||'friend')+' '),c.body)),
   h('div',{class:'row'},ci,h('button',{class:'b',onclick:send},'Post')))}
 function app(){
  const f=folders.find(x=>x.id===cur),isMem=f&&f.members.some(m=>m.user_id===U.id),owner=f&&f.creator===U.id;
  const nf=h('input',{placeholder:'New folder name','aria-label':'New folder name'});
- const tabs=h('div',{class:'tabs'},folders.map(x=>h('button',{class:'b'+(x.id===cur?' on':''),onclick:async()=>{cur=x.id;armed='';await loadPosts();render()}},x.name)),nf,
-  h('button',{class:'b',onclick:()=>{const n=nf.value.trim();if(n)act(async()=>{const r=await SB.from('folders').insert({name:n}).select().single();if(r.data)cur=r.data.id;return r})}},'+ New folder'));
- const out=[tabs,h('p',{class:'m',role:'status'},msg)];
+ const out=[h('div',{class:'tabs'},folders.map(x=>h('button',{class:'b'+(x.id===cur?' on':''),onclick:async()=>{cur=x.id;armed='';try{await loadPosts()}catch(e){msg=e.message}render()}},x.name)),nf,
+  h('button',{class:'b',onclick:()=>{const n=nf.value.trim();if(n)act(async()=>{const r=await SB.from('folders').insert({name:n}).select().single();if(r.data)cur=r.data.id;return r})}},'+ New folder')),
+  h('p',{class:'m',role:'status'},msg)];
  if(!f){out.push(h('div',{class:'board'},h('div',{class:'empty'},'Make your first folder to start.')));return out}
- out.push(h('p',{class:'m'},'Photos found in this folder: '+posts.length+' (version 4)'));out.push(h('div',{},h('strong',{},'Members: '),f.members.map(m=>'@'+(m.profiles?.username||'friend')).join(', ')));
- if(owner){const iv=h('input',{placeholder:'Invite by username','aria-label':'Invite by username'});
+ out.push(h('div',{class:'row'},h('span',{},h('strong',{},'Members: '),f.members.map(m=>'@'+(PM[m.user_id]||'friend')).join(', ')),
+  (owner||ADM)&&h('button',{class:'b',onclick:()=>{if(armed!=='folder'){armed='folder';return render()}const id=f.id;act(async()=>{const r=await SB.from('posts').select('path').eq('folder_id',id);if(r.data&&r.data.length)await SB.storage.from('photos').remove(r.data.map(x=>x.path));cur=null;return SB.from('folders').delete().eq('id',id)})}},armed==='folder'?'Tap again: delete folder and all its photos':'Delete folder')));
+ if(owner||ADM){const iv=h('input',{placeholder:'Invite by username','aria-label':'Invite by username'});
   out.push(h('div',{class:'row'},iv,h('button',{class:'b on',onclick:()=>act(async()=>{const n=iv.value.trim().toLowerCase().replace('@','');const r=await SB.from('profiles').select('id').eq('username',n).maybeSingle();if(!r.data)throw new Error('No friend with that username.');return SB.from('members').insert({folder_id:cur,user_id:r.data.id})})},'Invite')))}
- if(isMem){const file=h('input',{type:'file',accept:'image/*','aria-label':'Photo'}),cap=h('input',{placeholder:'Caption',maxlength:'140','aria-label':'Caption'}),fl=h('select',{'aria-label':'Filter'},Object.keys(F).map(k=>h('option',{value:k},FN[k])));
-  out.push(h('div',{class:'row'},file,cap,fl,h('button',{class:'b on',onclick:()=>{if(!file.files[0])return say('Pick a photo first.');act(async()=>{const b=await shrink(file.files[0]),path=cur+'/'+crypto.randomUUID()+'.jpg';const up=await SB.storage.from('photos').upload(path,b,{contentType:'image/jpeg'});if(up.error)return up;return SB.from('posts').insert({folder_id:cur,path,caption:cap.value.trim(),filter:fl.value})})}},'+ Add photo')))}
+ if(isMem){const file=h('input',{type:'file',accept:'image/*','aria-label':'Photo'}),cap=h('input',{placeholder:'Caption',maxlength:'140','aria-label':'Caption'}),fl=h('select',{'aria-label':'Filter'},Object.keys(F).map(k=>opt(k,FN[k]))),fr=h('select',{'aria-label':'Frame'},Object.entries(FR).map(([k,v])=>opt(k,v)));
+  out.push(h('div',{class:'row'},file,cap,fl,fr,h('button',{class:'b on',onclick:()=>{if(!file.files[0])return say('Pick a photo first.');act(async()=>{const b=await shrink(file.files[0],1080,'image/jpeg',.8),path=cur+'/'+crypto.randomUUID()+'.jpg';const up=await SB.storage.from('photos').upload(path,b,{contentType:'image/jpeg'});if(up.error)return up;return SB.from('posts').insert({folder_id:cur,path,caption:cap.value.trim(),filter:fl.value,frame:fr.value})})}},'+ Add photo')))}
  else out.push(h('p',{class:'m'},'You can look, react and comment. Ask the folder’s creator to invite you to add photos.'));
+ const tray=h('div',{class:'panel'},h('div',{class:'row'},h('strong',{},'Stickers:'),stk.length?stk.map(s=>h('span',{},h('button',{class:'tb'+(sel===s.path?' on':''),'aria-label':'Sticker '+(s.name||''),onclick:()=>{sel=s.path;render()}},h('img',{src:pub('stickers',s.path),alt:s.name||'Sticker'})),ADM&&h('button',{class:'x','aria-label':'Remove sticker',onclick:()=>act(async()=>{await SB.storage.from('stickers').remove([s.path]);return SB.from('stickers').delete().eq('id',s.id)})},'×'))):'none yet',h('span',{},'Pick one, then tap "+ Sticker" on your photo. Drag to move, double-tap to remove.')));
+ if(ADM){const sf=h('input',{type:'file',accept:'image/*','aria-label':'Sticker image'}),sn=h('input',{placeholder:'Sticker name','aria-label':'Sticker name'});
+  tray.append(h('div',{class:'row'},h('strong',{},'Admin:'),sf,sn,h('button',{class:'b on',onclick:()=>{if(!sf.files[0])return say('Pick a sticker image first.');act(async()=>{const b=await shrink(sf.files[0],400,'image/png'),path=crypto.randomUUID()+'.png';const up=await SB.storage.from('stickers').upload(path,b,{contentType:'image/png'});if(up.error)return up;return SB.from('stickers').insert({path,name:sn.value.trim()})})}},'Upload sticker')))}
+ out.push(tray);
+ const mix=h('div',{class:'panel'},h('h3',{},'Mixtape'),tracks.map((t,i)=>{const e=emb(t.url);return h('div',{class:'cas'},h('div',{class:'lab'},'Side A · Track '+(i+1)+' · @'+(PM[t.added_by]||'friend')),h('div',{class:'reels','aria-hidden':'true'},h('i',{class:'reel'}),h('i',{class:'tape'}),h('i',{class:'reel'})),e?h('iframe',{src:e,title:'Music player',height:e.includes('youtube')?'220':'152',loading:'lazy',allow:'encrypted-media; autoplay'}):h('a',{href:t.url,target:'_blank',rel:'noopener',style:'color:#FFFFF0'},t.url),(t.added_by===U.id||owner||ADM)&&h('div',{class:'row'},h('span',{}),h('button',{class:'b',onclick:()=>act(()=>SB.from('tracks').delete().eq('id',t.id))},'Eject')))}),tracks.length?null:h('p',{},'No songs yet.'));
+ if(isMem){const ti=h('input',{placeholder:'Paste a Spotify or YouTube link','aria-label':'Music link',style:'flex:1;min-width:200px'});
+  mix.append(h('div',{class:'row'},ti,h('button',{class:'b on',onclick:()=>{const u=ti.value.trim();if(!emb(u))return say('Paste a Spotify or YouTube song, album or playlist link.');act(()=>SB.from('tracks').insert({folder_id:cur,url:u}))}},'Add to mixtape')))}
+ out.push(mix);
  out.push(h('div',{class:'board'},posts.length?posts.map(p=>{try{return postCard(p)}catch(e){return h('div',{class:'m'},'Could not show a photo: '+e.message)}}):h('div',{class:'empty'},'No photos yet.')));
  return out}
 function render(){
- $me=document.getElementById('me');$me.replaceChildren(U?h('span',{},'Signed in ',h('button',{class:'b',onclick:async()=>{await SB.auth.signOut();U=null;folders=[];posts=[];cur=null;render()}},'Sign out')):'');
+ const me=document.getElementById('me');me.replaceChildren(U?h('span',{},(ADM?'Admin · ':'')+'@'+(PM[U.id]||'')+' ',h('button',{class:'b',onclick:async()=>{await SB.auth.signOut();U=null;ADM=false;folders=[];posts=[];cur=null;render()}},'Sign out')):'');
  document.getElementById('app').replaceChildren(...[].concat(U?app():auth()))}
+let drag=null;
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-s]');if(b){drag=b;b._x=null;b.setPointerCapture(e.pointerId)}});
+document.addEventListener('pointermove',e=>{if(!drag)return;const r=drag.parentElement.getBoundingClientRect(),x=Math.min(100,Math.max(0,(e.clientX-r.left)/r.width*100)),y=Math.min(100,Math.max(0,(e.clientY-r.top)/r.height*100));drag.style.left=x+'%';drag.style.top=y+'%';drag._x=x;drag._y=y});
+document.addEventListener('pointerup',()=>{if(!drag)return;const [id,i]=drag.dataset.s.split(':'),p=posts.find(x=>x.id===id);if(p&&drag._x!=null){p.stickers[+i].x=drag._x;p.stickers[+i].y=drag._y;SB.from('posts').update({stickers:p.stickers}).eq('id',id).then(r=>{if(r.error)say(r.error.message)})}drag=null});
+document.addEventListener('dblclick',e=>{const b=e.target.closest('[data-s]');if(!b)return;const [id,i]=b.dataset.s.split(':'),p=posts.find(x=>x.id===id);if(!p)return;const arr=p.stickers.filter((_,j)=>j!==+i);act(()=>SB.from('posts').update({stickers:arr}).eq('id',id))});
 (async()=>{const s=await SB.auth.getSession();U=s.data.session?.user||null;if(U)await boot();render()})();
 </script>
 </body>
 </html>
-
