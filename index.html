@@ -11,7 +11,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:'Cormorant Ga
 header{background:var(--berry);color:#FFFFF0;padding:12px 20px;border-bottom:4px dashed var(--rose);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 h1{margin:0;font-family:'Pinyon Script',cursive;font-weight:400;font-size:clamp(36px,8vw,56px)}
 h3{margin:4px 0;color:var(--berry)}
-main{max-width:1100px;margin:0 auto;padding:16px}
+main{max-width:1100px;margin:0 auto;padding:16px 16px 300px}
 button,select,input{font-family:inherit;font-size:18px;color:var(--ink)}
 .b{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--berry);background:var(--card);color:var(--berry);font-weight:600;cursor:pointer}
 .b.on{background:var(--berry);color:#FFFFF0}
@@ -68,12 +68,24 @@ input,select{min-height:44px;padding:0 14px;border:2px solid var(--berry);border
 .f-film{background:#2A1E1A}.f-film .cap,.f-film .by{color:#FFFFF0}.f-film .ph{border-left:12px dotted #FFFFF0;border-right:12px dotted #FFFFF0;box-sizing:border-box;background:#000}
 .f-rose{background:var(--rose)}
 .foot{text-align:center;font-size:15px;opacity:.7}
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#8C2433;color:#FFFFF0;padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 12px rgba(0,0,0,.3);border-top:3px dashed #E8B4B8;display:none}
+#dock .dh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#dock h3{margin:0;color:#FFFFF0;font-family:'Caveat',cursive;font-size:24px}
+#dock .dr{display:flex;gap:10px;overflow-x:auto;padding:6px 0}
+#dock .cas{flex:0 0 170px;background:#6E1A27}
+#dock .dp{text-align:center}#dock .dp iframe{width:100%;max-width:520px;display:block;border:0;border-radius:10px;margin:6px auto}
+#dock .dp iframe.yt{width:200px;max-width:100%;height:200px}
+#dock .dp a{color:#FFFFF0}
+#dock .da{display:none;margin:4px 0}#dock .da input{flex:1;min-width:140px}
+#dock.min .dp,#dock.min .dr,#dock.min .da{display:none!important}
+#dock .b.on{background:#FFFFF0;color:#8C2433}
+#dock .cas.on .reel{animation:spin 4s linear infinite}
 </style>
 </head>
 <body>
 <header><h1>Memento</h1><div id="me"></div></header>
 <main id="app"></main>
-<p class="foot">Memento · v11</p>
+<p class="foot">Memento · v12</p>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script>
 const SB=supabase.createClient('https://nmfqsiekhqbxdqecwjrs.supabase.co','sb_publishable_ui7XTq7W9QJ8npHcjQqn1g_czhpJwyc');
@@ -189,17 +201,38 @@ function app(){
  if(ADM){const sf=el('sf',()=>h('input',{type:'file',accept:'image/*','aria-label':'Sticker image'})),sn=el('sn',()=>h('input',{placeholder:'Sticker name','aria-label':'Sticker name'}));
   tray.append(h('div',{class:'row'},h('strong',{},'Admin:'),sf,sn,h('button',{class:'b on',onclick:()=>{if(!sf.files[0])return say('Pick a sticker image first.');act(async()=>{const b=await shrink(sf.files[0],400,'image/png'),path=crypto.randomUUID()+'.png';const up=await SB.storage.from('stickers').upload(path,b,{contentType:'image/png'});if(up.error)return up;const rr=await SB.from('stickers').insert({path,name:sn.value.trim()});if(!rr.error){sf.value='';sn.value=''}return rr})}},'Upload sticker')))}
  out.push(tray);
- const mix=h('div',{class:'panel'},h('h3',{},'Mixtape'),h('div',{class:'mixg'},tracks.map((t,i)=>{const e=emb(t.url),on=OPEN.has(t.id);return h('div',{class:'cas'+(on?' on':'')},h('div',{class:'lab'},'Track '+(i+1)+' · @'+(PM[t.added_by]||'friend')),h('div',{class:'reels','aria-hidden':'true'},h('i',{class:'reel'}),h('i',{class:'tape'}),h('i',{class:'reel'})),h('div',{class:'row'},h('button',{class:'b on',onclick:()=>{if(on)OPEN.delete(t.id);else OPEN.add(t.id);render()}},on?'Close':'▶ Play'),(t.added_by===U.id||owner||ADM)&&h('button',{class:'b',onclick:()=>act(()=>SB.from('tracks').delete().eq('id',t.id))},'Eject')),on&&(e?h('iframe',{class:e.includes('youtube')?'yt':'',src:e,title:'Music player',height:e.includes('youtube')?'200':(/embed\/(track|episode)\//.test(e)?'80':'152'),allow:'encrypted-media; autoplay'}):h('a',{href:t.url,target:'_blank',rel:'noopener',style:'color:#FFFFF0'},t.url)))})),tracks.length?null:h('p',{},'No songs yet.'));
- if(isMem){const ti=el('ti',()=>h('input',{placeholder:'Paste a Spotify or YouTube link','aria-label':'Music link',style:'flex:1;min-width:200px'}));
-  mix.append(h('div',{class:'row'},ti,h('button',{class:'b on',onclick:()=>{const u=ti.value.trim();if(!emb(u))return say('Paste a Spotify or YouTube song, album or playlist link.');act(async()=>{const r=await SB.from('tracks').insert({folder_id:cur,url:u});if(!r.error)ti.value='';return r})}},'Add to mixtape')))}
  out.push(h('div',{class:'board'},posts.length?posts.map(p=>{try{return postCard(p)}catch(e){return h('div',{class:'m'},'Could not show a photo: '+e.message)}}):h('div',{class:'empty'},'No photos yet.')));
- out.push(mix);
  return out}
+const dock=h('div',{id:'dock'}),dTitle=h('h3',{},'Mixtape'),dPlay=h('div',{class:'dp'}),dRow=h('div',{class:'dr'}),dAdd=h('div',{class:'row da'}),DK={};let NOW=null;
+const ti=el('ti',()=>h('input',{placeholder:'Paste a Spotify or YouTube link','aria-label':'Music link'}));
+dAdd.append(ti,h('button',{class:'b on',onclick:()=>{const u=ti.value.trim();if(!emb(u))return say('Paste a Spotify or YouTube song, album or playlist link.');act(async()=>{const r=await SB.from('tracks').insert({folder_id:cur,url:u});if(!r.error)ti.value='';return r})}},'Add'));
+dock.append(h('div',{class:'dh'},dTitle,h('button',{class:'b',onclick:e=>{dock.classList.toggle('min');e.target.textContent=dock.classList.contains('min')?'Show':'Hide'}},'Hide')),dPlay,dRow,dAdd);
+document.body.append(dock);
+function showNow(){
+ dPlay.replaceChildren();const t=tracks.find(x=>x.id===NOW);
+ if(t){const e=emb(t.url);dPlay.append(e?h('iframe',{class:e.includes('youtube')?'yt':'',src:e,title:'Music player',height:e.includes('youtube')?'200':(/embed\/(track|episode)\//.test(e)?'80':'152'),allow:'encrypted-media; autoplay'}):h('a',{href:t.url,target:'_blank',rel:'noopener'},t.url))}
+ Object.entries(DK).forEach(([id,c])=>{c.classList.toggle('on',id===NOW);c.querySelector('.pb').textContent=id===NOW?'Close':'▶ Play'})}
+function mkCas(id){
+ const pb=h('button',{class:'b on pb',onclick:()=>{NOW=NOW===id?null:id;showNow()}},'▶ Play'),ej=h('button',{class:'b ej',onclick:()=>act(()=>SB.from('tracks').delete().eq('id',id))},'Eject');
+ return h('div',{class:'cas'},h('div',{class:'lab'}),h('div',{class:'reels','aria-hidden':'true'},h('i',{class:'reel'}),h('i',{class:'tape'}),h('i',{class:'reel'})),h('div',{class:'row'},pb,ej))}
+function updDock(){
+ const f=U&&folders.find(x=>x.id===cur);
+ if(!f){dock.style.display='none';NOW=null;dPlay.replaceChildren();dRow.replaceChildren();for(const k of Object.keys(DK))delete DK[k];return}
+ dock.style.display='block';
+ const owner=f.creator===U.id,isMem=f.members.some(m=>m.user_id===U.id),ids=new Set(tracks.map(t=>t.id));
+ for(const id of Object.keys(DK))if(!ids.has(id)){DK[id].remove();delete DK[id]}
+ if(NOW&&!ids.has(NOW)){NOW=null;dPlay.replaceChildren()}
+ tracks.forEach((t,i)=>{let c=DK[t.id];if(!c){c=DK[t.id]=mkCas(t.id);dRow.append(c)}
+  c.querySelector('.lab').textContent='Track '+(i+1)+' · @'+(PM[t.added_by]||'friend');
+  c.querySelector('.ej').style.display=(t.added_by===U.id||owner||ADM)?'':'none'});
+ dTitle.textContent='Mixtape · '+(tracks.length?tracks.length+(tracks.length===1?' song':' songs'):'no songs yet');
+ dAdd.style.display=isMem?'flex':'none'}
 function render(){
  const me=document.getElementById('me');me.replaceChildren(U?h('span',{},(ADM?'Admin · ':'')+'@'+(PM[U.id]||'')+' ',h('button',{class:'b',onclick:async()=>{await SB.auth.signOut();U=null;ADM=false;folders=[];posts=[];cur=null;render()}},'Sign out')):'');
  const ae=document.activeElement,ss=ae&&ae.selectionStart,se=ae&&ae.selectionEnd;
  document.getElementById('app').replaceChildren(...[].concat(U?app():auth()));
- if(ae&&ae.matches&&ae.matches('input,select')&&document.contains(ae)){ae.focus();try{if(ss!=null)ae.setSelectionRange(ss,se)}catch(e){}}}
+ if(ae&&ae.matches&&ae.matches('input,select')&&document.contains(ae)){ae.focus();try{if(ss!=null)ae.setSelectionRange(ss,se)}catch(e){}}
+ updDock()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov.view').forEach(o=>o.remove())});
 (async()=>{const s=await SB.auth.getSession();U=s.data.session?.user||null;if(U)await boot();render()})();
 </script>
