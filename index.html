@@ -51,6 +51,9 @@ input,select{min-height:44px;padding:0 14px;border:2px solid var(--berry);border
 .stk{position:absolute;pointer-events:none;z-index:2;user-select:none}
 .stk.ed1{pointer-events:auto;cursor:grab;touch-action:none}
 .stk.sel{outline:2px dashed #FFFFF0;outline-offset:3px}
+.stk img{width:100%;display:block;pointer-events:none}
+.stk .hd{display:none;position:absolute;right:-11px;bottom:-11px;width:22px;height:22px;border-radius:50%;background:#FFFFF0;border:3px solid var(--berry);cursor:nwse-resize;touch-action:none;pointer-events:auto}
+.stk.sel .hd{display:block}
 .ov{position:fixed;inset:0;background:rgba(30,18,14,.88);z-index:50;overflow:auto;display:flex;padding:14px;box-sizing:border-box}
 .ed,.vw{background:var(--paper);border-radius:12px;padding:14px;max-width:640px;width:100%;margin:auto;box-sizing:border-box}
 .pol.big{transform:none;max-width:480px;margin:6px auto 12px}.pol.big:hover{transform:none}
@@ -70,7 +73,7 @@ input,select{min-height:44px;padding:0 14px;border:2px solid var(--berry);border
 <body>
 <header><h1>Memento</h1><div id="me"></div></header>
 <main id="app"></main>
-<p class="foot">Memento · v9</p>
+<p class="foot">Memento · v11</p>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script>
 const SB=supabase.createClient('https://nmfqsiekhqbxdqecwjrs.supabase.co','sb_publishable_ui7XTq7W9QJ8npHcjQqn1g_czhpJwyc');
@@ -79,6 +82,7 @@ const F={n:'none',w:'sepia(.35) saturate(1.3) contrast(1.05)',f:'contrast(.85) b
 const FN={n:'No filter',w:'Warm film',f:'Faded',b:'Black & white',d:'Dreamy',v:'Vintage'};
 const FR={none:'Classic',stitch:'Stitched',gold:'Gold',film:'Film strip',rose:'Rose paper'};
 let OPEN=new Set(),PM={},U=null,ADM=false,folders=[],cur=null,posts=[],tracks=[],stk=[],sel=null,msg='',armed='';
+const EL={},el=(k,f)=>EL[k]||(EL[k]=f());
 const say=m=>{msg=m;render()};
 const tilt=id=>{let n=0;for(const c of id)n=(n*31+c.charCodeAt(0))%97;return (n%9)-4};
 const pub=(b,p)=>SB.storage.from(b).getPublicUrl(p).data.publicUrl;
@@ -102,22 +106,24 @@ function emb(u){try{const x=new URL(u),H=x.hostname.replace(/^www\.|^m\./,'');
  if(H==='youtu.be'){const v=x.pathname.split('/')[1];return v?'https://www.youtube.com/embed/'+encodeURIComponent(v):null}
  if(H==='youtube.com'||H==='music.youtube.com'){const v=x.searchParams.get('v'),l=x.searchParams.get('list');if(v)return 'https://www.youtube.com/embed/'+encodeURIComponent(v);if(l)return 'https://www.youtube.com/embed/videoseries?list='+encodeURIComponent(l)}}catch(e){}return null}
 function auth(){
- const u=h('input',{placeholder:'Username',autocomplete:'username','aria-label':'Username'}),p=h('input',{type:'password',placeholder:'Password (6+ characters)',autocomplete:'current-password','aria-label':'Password'}),c=h('input',{placeholder:'Site code (sign up only)','aria-label':'Site code'});
+ const u=el('au',()=>h('input',{placeholder:'Username',autocomplete:'username','aria-label':'Username'})),p=el('ap',()=>h('input',{type:'password',placeholder:'Password (6+ characters)',autocomplete:'current-password','aria-label':'Password'})),c=el('ac',()=>h('input',{placeholder:'Site code (sign up only)','aria-label':'Site code'}));
  const name=()=>u.value.trim().toLowerCase(),em=()=>name()+'@friends-scrapbook.com';
  return h('div',{class:'card'},h('h2',{},'Welcome to Memento'),u,p,c,
   h('div',{class:'row'},
-   h('button',{class:'b on',onclick:async()=>{const r=await SB.auth.signInWithPassword({email:em(),password:p.value});if(r.error)return say('Wrong username or password.');U=r.data.user;await boot();render()}},'Sign in'),
-   h('button',{class:'b',onclick:async()=>{const r=await SB.auth.signUp({email:em(),password:p.value,options:{data:{username:name(),code:c.value.trim()}}});if(r.error)return say('Could not sign up. Check the site code, use 3-20 letters, numbers or _ for the username, and 6+ characters for the password.');if(r.data.session){U=r.data.user;await boot();render()}else say('Account made! Now sign in.')}},'Sign up')),
+   h('button',{class:'b on',onclick:async()=>{const r=await SB.auth.signInWithPassword({email:em(),password:p.value});if(r.error)return say('Wrong username or password.');U=r.data.user;p.value='';await boot();render()}},'Sign in'),
+   h('button',{class:'b',onclick:async()=>{const r=await SB.auth.signUp({email:em(),password:p.value,options:{data:{username:name(),code:c.value.trim()}}});if(r.error)return say('Could not sign up. Check the site code, use 3-20 letters, numbers or _ for the username, and 6+ characters for the password.');if(r.data.session){U=r.data.user;p.value='';await boot();render()}else say('Account made! Now sign in.')}},'Sign up')),
   h('p',{class:'m',role:'status'},msg))}
 const clamp=v=>Math.min(100,Math.max(0,v));
-const stkEl=s=>h('img',{class:'stk',src:pub('stickers',s.p),alt:'Sticker',draggable:'false',style:'left:'+s.x+'%;top:'+s.y+'%;width:'+(s.s||30)+'%;transform:translate(-50%,-50%) rotate('+(s.r||0)+'deg)'});
+const stkEl=(s,ed)=>{const st='left:'+s.x+'%;top:'+s.y+'%;width:'+(s.s||30)+'%;transform:translate(-50%,-50%) rotate('+(s.r||0)+'deg)';
+ if(!ed)return h('img',{class:'stk',src:pub('stickers',s.p),alt:'Sticker',draggable:'false',style:st});
+ return h('div',{class:'stk',style:st},h('img',{src:pub('stickers',s.p),alt:'Sticker',draggable:'false'}),h('span',{class:'hd','aria-label':'Drag to resize'}))};
 function stamp(p){const d=new Date(p.created_at),z=n=>String(n).padStart(2,'0');return z(d.getMonth()+1)+'·'+z(d.getDate())+'·’'+String(d.getFullYear()).slice(2)}
 function phBox(p,open=true){
  const b=h('div',{class:'ph'},h('img',{src:pub('photos',p.path),alt:p.caption||'Photo',style:'filter:'+(F[p.filter]||'none')}),h('span',{class:'ds'},stamp(p)),(p.stickers||[]).map(stkEl));
  if(open){b.tabIndex=0;b.setAttribute('role','button');b.setAttribute('aria-label','Open photo');b.onclick=()=>viewer(p);b.onkeydown=e=>{if(e.key==='Enter')viewer(p)}}
  return b}
 function viewer(p){
- const ov=h('div',{class:'ov',onclick:e=>{if(e.target===ov)ov.remove()}});
+ const ov=h('div',{class:'ov view',onclick:e=>{if(e.target===ov)ov.remove()}});
  ov.append(h('div',{class:'vw'},h('div',{class:'pol big f-'+(p.frame||'none')},phBox(p,false),h('div',{class:'cap'},p.caption||''),h('div',{class:'by'},'@'+(PM[p.author]||'friend'))),h('div',{class:'row'},h('button',{class:'b on',onclick:()=>ov.remove()},'Close'))));
  document.body.append(ov)}
 function editor(p){
@@ -131,10 +137,13 @@ function editor(p){
  function sync(){const s=D.st[sel];ctl.style.opacity=s?1:.5;size.disabled=rot.disabled=!s;if(s){size.value=s.s||30;rot.value=s.r||0}}
  function draw(){
   ph.replaceChildren(img,h('span',{class:'ds'},stamp(p)));
-  D.st.forEach((s,i)=>{const el=stkEl(s);el.classList.add('ed1');if(i===sel)el.classList.add('sel');
+  D.st.forEach((s,i)=>{const el=stkEl(s,true);el.classList.add('ed1');if(i===sel)el.classList.add('sel');
    el.onpointerdown=e=>{e.preventDefault();sel=i;ph.querySelectorAll('.stk').forEach((x,j)=>x.classList.toggle('sel',j===i));sync();el.setPointerCapture(e.pointerId);const r=ph.getBoundingClientRect();
     el.onpointermove=ev=>{s.x=clamp((ev.clientX-r.left)/r.width*100);s.y=clamp((ev.clientY-r.top)/r.height*100);paint(el,s)};
     el.onpointerup=()=>{el.onpointermove=null;el.onpointerup=null}};
+   const hd=el.querySelector('.hd');hd.onpointerdown=e=>{e.preventDefault();e.stopPropagation();sel=i;hd.setPointerCapture(e.pointerId);const r=ph.getBoundingClientRect(),ar=el.offsetHeight/el.offsetWidth;
+    hd.onpointermove=ev=>{const b=el.getBoundingClientRect(),d=Math.hypot(ev.clientX-(b.left+b.width/2),ev.clientY-(b.top+b.height/2));s.s=Math.round(Math.min(90,Math.max(8,2*d/Math.sqrt(1+ar*ar)/r.width*100)));paint(el,s);size.value=s.s};
+    hd.onpointerup=()=>{hd.onpointermove=null;hd.onpointerup=null}};
    ph.append(el)});
   sync()}
  size.oninput=()=>{const s=D.st[sel];if(s){s.s=+size.value;paint(ph.querySelectorAll('.stk')[sel],s)}};
@@ -144,13 +153,13 @@ function editor(p){
  const fr=h('select',{'aria-label':'Frame',onchange:e=>{D.frame=e.target.value;pol.className='pol big f-'+D.frame}},Object.entries(FR).map(([k,v])=>opt(k,v,k===D.frame)));
  const cap=h('input',{value:D.caption,maxlength:'140','aria-label':'Caption',placeholder:'Caption',style:'flex:1;min-width:160px',oninput:()=>{D.caption=cap.value}});
  const tray=stk.length?stk.map(s=>h('button',{class:'tb',type:'button','aria-label':'Add sticker '+(s.name||''),onclick:()=>{D.st.push({p:s.path,x:50,y:50,s:30,r:0});sel=D.st.length-1;draw()}},h('img',{src:pub('stickers',s.path),alt:''}))):h('span',{},'No stickers yet. The admin can upload some.');
- ov.append(h('div',{class:'ed'},h('h3',{},'Edit photo'),pol,h('div',{class:'row'},fl,fr,cap),h('p',{class:'m'},'Tap a sticker to add it. Drag it on the photo, then use the sliders.'),h('div',{class:'row'},tray),ctl,
+ ov.append(h('div',{class:'ed'},h('h3',{},'Edit photo'),pol,h('div',{class:'row'},fl,fr,cap),h('p',{class:'m'},'Tap a sticker to add it. Drag it to move it. Tap it, then drag the round dot on its corner to resize, or use the sliders.'),h('div',{class:'row'},tray),ctl,
   h('div',{class:'row'},h('button',{class:'b on',onclick:()=>{ov.remove();act(()=>SB.from('posts').update({filter:D.filter,frame:D.frame,caption:D.caption.trim(),stickers:D.st}).eq('id',p.id))}},'Done'),h('button',{class:'b',onclick:()=>ov.remove()},'Cancel'))));
  document.body.append(ov)}
 function postCard(p){
  const own=p.author===U.id,liked=p.reactions.some(r=>r.user_id===U.id),d=new Date(p.created_at),z=n=>String(n).padStart(2,'0');
- const ci=h('input',{placeholder:'Leave a note…','aria-label':'Comment'});
- const send=()=>{const t=ci.value.trim();if(t)act(()=>SB.from('comments').insert({post_id:p.id,body:t}))};
+ const ci=el('c'+p.id,()=>h('input',{placeholder:'Leave a note…','aria-label':'Comment'}));
+ const send=()=>{const t=ci.value.trim();if(t)act(async()=>{const r=await SB.from('comments').insert({post_id:p.id,body:t});if(!r.error)ci.value='';return r})};
  ci.onkeydown=e=>{if(e.key==='Enter')send()};
  const del=()=>{if(armed===p.id)act(async()=>{await SB.storage.from('photos').remove([p.path]);return SB.from('posts').delete().eq('id',p.id)});else{armed=p.id;render()}};
  return h('article',{class:'pol f-'+(p.frame||'none'),style:'--r:'+tilt(p.id)+'deg'},
@@ -164,32 +173,34 @@ function postCard(p){
   h('div',{class:'row'},ci,h('button',{class:'b',onclick:send},'Post')))}
 function app(){
  const f=folders.find(x=>x.id===cur),isMem=f&&f.members.some(m=>m.user_id===U.id),owner=f&&f.creator===U.id;
- const nf=h('input',{placeholder:'New folder name','aria-label':'New folder name'});
+ const nf=el('nf',()=>h('input',{placeholder:'New folder name','aria-label':'New folder name'}));
  const out=[h('div',{class:'tabs'},folders.map(x=>h('button',{class:'b'+(x.id===cur?' on':''),onclick:async()=>{cur=x.id;armed='';try{await loadPosts()}catch(e){msg=e.message}render()}},x.name)),nf,
-  h('button',{class:'b',onclick:()=>{const n=nf.value.trim();if(n)act(async()=>{const r=await SB.from('folders').insert({name:n}).select().single();if(r.data)cur=r.data.id;return r})}},'+ New folder')),
+  h('button',{class:'b',onclick:()=>{const n=nf.value.trim();if(n)act(async()=>{const r=await SB.from('folders').insert({name:n}).select().single();if(r.data){cur=r.data.id;nf.value=''}return r})}},'+ New folder')),
   h('p',{class:'m',role:'status'},msg)];
  if(!f){out.push(h('div',{class:'board'},h('div',{class:'empty'},'Make your first folder to start.')));return out}
  out.push(h('div',{class:'row'},h('span',{},h('strong',{},'Members: '),f.members.map(m=>'@'+(PM[m.user_id]||'friend')).join(', ')),
   (owner||ADM)&&h('button',{class:'b',onclick:()=>{if(armed!=='folder'){armed='folder';return render()}const id=f.id;act(async()=>{const r=await SB.from('posts').select('path').eq('folder_id',id);if(r.data&&r.data.length)await SB.storage.from('photos').remove(r.data.map(x=>x.path));cur=null;return SB.from('folders').delete().eq('id',id)})}},armed==='folder'?'Tap again: delete folder and all its photos':'Delete folder')));
- if(owner||ADM){const iv=h('input',{placeholder:'Invite by username','aria-label':'Invite by username'});
-  out.push(h('div',{class:'row'},iv,h('button',{class:'b on',onclick:()=>act(async()=>{const n=iv.value.trim().toLowerCase().replace('@','');const r=await SB.from('profiles').select('id').eq('username',n).maybeSingle();if(!r.data)throw new Error('No friend with that username.');return SB.from('members').insert({folder_id:cur,user_id:r.data.id})})},'Invite')))}
- if(isMem){const file=h('input',{type:'file',accept:'image/*','aria-label':'Photo'}),cap=h('input',{placeholder:'Caption',maxlength:'140','aria-label':'Caption'}),fl=h('select',{'aria-label':'Filter'},Object.keys(F).map(k=>opt(k,FN[k]))),fr=h('select',{'aria-label':'Frame'},Object.entries(FR).map(([k,v])=>opt(k,v)));
-  out.push(h('div',{class:'row'},file,cap,fl,fr,h('button',{class:'b on',onclick:()=>{if(!file.files[0])return say('Pick a photo first.');act(async()=>{const b=await shrink(file.files[0],1080,'image/jpeg',.8),path=cur+'/'+crypto.randomUUID()+'.jpg';const up=await SB.storage.from('photos').upload(path,b,{contentType:'image/jpeg'});if(up.error)return up;return SB.from('posts').insert({folder_id:cur,path,caption:cap.value.trim(),filter:fl.value,frame:fr.value})})}},'+ Add photo')))}
+ if(owner||ADM){const iv=el('iv',()=>h('input',{placeholder:'Invite by username','aria-label':'Invite by username'}));
+  out.push(h('div',{class:'row'},iv,h('button',{class:'b on',onclick:()=>act(async()=>{const n=iv.value.trim().toLowerCase().replace('@','');const r=await SB.from('profiles').select('id').eq('username',n).maybeSingle();if(!r.data)throw new Error('No friend with that username.');const rr=await SB.from('members').insert({folder_id:cur,user_id:r.data.id});if(!rr.error)iv.value='';return rr})},'Invite')))}
+ if(isMem){const file=el('ph',()=>h('input',{type:'file',accept:'image/*','aria-label':'Photo'})),cap=el('cap',()=>h('input',{placeholder:'Caption',maxlength:'140','aria-label':'Caption'})),fl=el('fl',()=>h('select',{'aria-label':'Filter'},Object.keys(F).map(k=>opt(k,FN[k])))),fr=el('fr',()=>h('select',{'aria-label':'Frame'},Object.entries(FR).map(([k,v])=>opt(k,v))));
+  out.push(h('div',{class:'row'},file,cap,fl,fr,h('button',{class:'b on',onclick:()=>{if(!file.files[0])return say('Pick a photo first.');act(async()=>{const b=await shrink(file.files[0],1080,'image/jpeg',.8),path=cur+'/'+crypto.randomUUID()+'.jpg';const up=await SB.storage.from('photos').upload(path,b,{contentType:'image/jpeg'});if(up.error)return up;const rr=await SB.from('posts').insert({folder_id:cur,path,caption:cap.value.trim(),filter:fl.value,frame:fr.value});if(!rr.error){file.value='';cap.value=''}return rr})}},'+ Add photo')))}
  else out.push(h('p',{class:'m'},'You can look, react and comment. Ask the folder’s creator to invite you to add photos.'));
  const tray=h('div',{class:'panel'},h('div',{class:'row'},h('strong',{},'Stickers:'),stk.length?stk.map(s=>h('span',{},h('button',{class:'tb'+(sel===s.path?' on':''),'aria-label':'Sticker '+(s.name||''),onclick:()=>{sel=s.path;render()}},h('img',{src:pub('stickers',s.path),alt:s.name||'Sticker'})),ADM&&h('button',{class:'x','aria-label':'Remove sticker',onclick:()=>act(async()=>{await SB.storage.from('stickers').remove([s.path]);return SB.from('stickers').delete().eq('id',s.id)})},'×'))):'none yet',h('span',{},'Tap Edit on your photo to use them.')));
- if(ADM){const sf=h('input',{type:'file',accept:'image/*','aria-label':'Sticker image'}),sn=h('input',{placeholder:'Sticker name','aria-label':'Sticker name'});
-  tray.append(h('div',{class:'row'},h('strong',{},'Admin:'),sf,sn,h('button',{class:'b on',onclick:()=>{if(!sf.files[0])return say('Pick a sticker image first.');act(async()=>{const b=await shrink(sf.files[0],400,'image/png'),path=crypto.randomUUID()+'.png';const up=await SB.storage.from('stickers').upload(path,b,{contentType:'image/png'});if(up.error)return up;return SB.from('stickers').insert({path,name:sn.value.trim()})})}},'Upload sticker')))}
+ if(ADM){const sf=el('sf',()=>h('input',{type:'file',accept:'image/*','aria-label':'Sticker image'})),sn=el('sn',()=>h('input',{placeholder:'Sticker name','aria-label':'Sticker name'}));
+  tray.append(h('div',{class:'row'},h('strong',{},'Admin:'),sf,sn,h('button',{class:'b on',onclick:()=>{if(!sf.files[0])return say('Pick a sticker image first.');act(async()=>{const b=await shrink(sf.files[0],400,'image/png'),path=crypto.randomUUID()+'.png';const up=await SB.storage.from('stickers').upload(path,b,{contentType:'image/png'});if(up.error)return up;const rr=await SB.from('stickers').insert({path,name:sn.value.trim()});if(!rr.error){sf.value='';sn.value=''}return rr})}},'Upload sticker')))}
  out.push(tray);
  const mix=h('div',{class:'panel'},h('h3',{},'Mixtape'),h('div',{class:'mixg'},tracks.map((t,i)=>{const e=emb(t.url),on=OPEN.has(t.id);return h('div',{class:'cas'+(on?' on':'')},h('div',{class:'lab'},'Track '+(i+1)+' · @'+(PM[t.added_by]||'friend')),h('div',{class:'reels','aria-hidden':'true'},h('i',{class:'reel'}),h('i',{class:'tape'}),h('i',{class:'reel'})),h('div',{class:'row'},h('button',{class:'b on',onclick:()=>{if(on)OPEN.delete(t.id);else OPEN.add(t.id);render()}},on?'Close':'▶ Play'),(t.added_by===U.id||owner||ADM)&&h('button',{class:'b',onclick:()=>act(()=>SB.from('tracks').delete().eq('id',t.id))},'Eject')),on&&(e?h('iframe',{class:e.includes('youtube')?'yt':'',src:e,title:'Music player',height:e.includes('youtube')?'200':(/embed\/(track|episode)\//.test(e)?'80':'152'),allow:'encrypted-media; autoplay'}):h('a',{href:t.url,target:'_blank',rel:'noopener',style:'color:#FFFFF0'},t.url)))})),tracks.length?null:h('p',{},'No songs yet.'));
- if(isMem){const ti=h('input',{placeholder:'Paste a Spotify or YouTube link','aria-label':'Music link',style:'flex:1;min-width:200px'});
-  mix.append(h('div',{class:'row'},ti,h('button',{class:'b on',onclick:()=>{const u=ti.value.trim();if(!emb(u))return say('Paste a Spotify or YouTube song, album or playlist link.');act(()=>SB.from('tracks').insert({folder_id:cur,url:u}))}},'Add to mixtape')))}
- out.push(mix);
+ if(isMem){const ti=el('ti',()=>h('input',{placeholder:'Paste a Spotify or YouTube link','aria-label':'Music link',style:'flex:1;min-width:200px'}));
+  mix.append(h('div',{class:'row'},ti,h('button',{class:'b on',onclick:()=>{const u=ti.value.trim();if(!emb(u))return say('Paste a Spotify or YouTube song, album or playlist link.');act(async()=>{const r=await SB.from('tracks').insert({folder_id:cur,url:u});if(!r.error)ti.value='';return r})}},'Add to mixtape')))}
  out.push(h('div',{class:'board'},posts.length?posts.map(p=>{try{return postCard(p)}catch(e){return h('div',{class:'m'},'Could not show a photo: '+e.message)}}):h('div',{class:'empty'},'No photos yet.')));
+ out.push(mix);
  return out}
 function render(){
  const me=document.getElementById('me');me.replaceChildren(U?h('span',{},(ADM?'Admin · ':'')+'@'+(PM[U.id]||'')+' ',h('button',{class:'b',onclick:async()=>{await SB.auth.signOut();U=null;ADM=false;folders=[];posts=[];cur=null;render()}},'Sign out')):'');
- document.getElementById('app').replaceChildren(...[].concat(U?app():auth()))}
-document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov').forEach(o=>o.remove())});
+ const ae=document.activeElement,ss=ae&&ae.selectionStart,se=ae&&ae.selectionEnd;
+ document.getElementById('app').replaceChildren(...[].concat(U?app():auth()));
+ if(ae&&ae.matches&&ae.matches('input,select')&&document.contains(ae)){ae.focus();try{if(ss!=null)ae.setSelectionRange(ss,se)}catch(e){}}}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov.view').forEach(o=>o.remove())});
 (async()=>{const s=await SB.auth.getSession();U=s.data.session?.user||null;if(U)await boot();render()})();
 </script>
 </body>
