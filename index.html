@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Our Little Scrapbook</title>
+<title>ArchiveZ</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:wght@500;600&family=Caveat:wght@500&display=swap">
 <style>
 :root{--berry:#8C2433;--paper:#FAF3E3;--card:#FFFFF0;--ink:#5A3A2E;--rose:#E8B4B8}
@@ -48,13 +48,13 @@ let U=null,folders=[],cur=null,posts=[],msg='',armed='';
 const say=m=>{msg=m;render()};
 const tilt=id=>{let n=0;for(const c of id)n=(n*31+c.charCodeAt(0))%97;return (n%9)-4};
 const act=async f=>{try{const r=await f();if(r&&r.error)throw r.error;msg='';armed='';await loadFolders()}catch(e){msg=e.message||'Something went wrong'}render()};
-async function boot(){await loadFolders()}
+async function boot(){try{await loadFolders()}catch(e){msg=e.message||'Could not load your folders'}}
 async function loadFolders(){
  const r=await SB.from('folders').select('id,name,creator,members(user_id,profiles(username))').order('created_at');
- folders=r.data||[];if(!folders.find(f=>f.id===cur))cur=folders[0]?.id||null;await loadPosts()}
+ if(r.error)throw r.error;folders=r.data||[];if(!folders.find(f=>f.id===cur))cur=folders[0]?.id||null;await loadPosts()}
 async function loadPosts(){posts=[];if(!cur)return;
  const r=await SB.from('posts').select('*,profiles(username),reactions(user_id),comments(id,body,created_at,profiles(username))').eq('folder_id',cur).order('created_at',{ascending:false});
- posts=r.data||[]}
+ if(r.error)throw r.error;posts=r.data||[]}
 function shrink(file){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,1080/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('Could not read that photo')),'image/jpeg',.8)};im.onerror=()=>no(new Error('Could not read that photo'));im.src=u})}
 function auth(){
  const u=h('input',{placeholder:'Username',autocomplete:'username','aria-label':'Username'}),p=h('input',{type:'password',placeholder:'Password (6+ characters)',autocomplete:'current-password','aria-label':'Password'}),c=h('input',{placeholder:'Site code (sign up only)','aria-label':'Site code'});
@@ -100,3 +100,4 @@ function render(){
 </script>
 </body>
 </html>
+
