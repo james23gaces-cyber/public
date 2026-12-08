@@ -22,29 +22,39 @@ input,select{min-height:44px;padding:0 14px;border:2px solid var(--berry);border
 .card h2{margin:0;color:var(--berry)}
 .m{color:var(--berry);font-weight:600;margin:6px 0}
 .panel{background:var(--card);border:2px dashed var(--berry);border-radius:10px;padding:10px 14px;margin:10px 0}
-.cas{background:var(--berry);border-radius:14px;padding:12px;margin:14px 0;box-shadow:0 6px 12px rgba(0,0,0,.3)}
-.lab{background:var(--paper);color:var(--ink);border-radius:6px;padding:4px 10px;font-family:'Caveat',cursive;font-size:22px;text-align:center}
-.reels{display:flex;justify-content:center;align-items:center;margin:10px 0}
-.reel{display:block;width:46px;height:46px;border-radius:50%;border:7px solid var(--rose);background:var(--card);box-sizing:border-box;position:relative;animation:spin 6s linear infinite}
-.reel:after{content:"";position:absolute;left:50%;top:1px;bottom:1px;width:4px;margin-left:-2px;background:var(--berry)}
-.tape{display:block;width:70px;height:6px;background:#2A1E1A;margin:0 -3px}
-.cas iframe{width:100%;display:block;border:0;border-radius:10px}
-.cas .row{justify-content:space-between;color:#FFFFF0}
+.mixg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:8px 0}
+.cas{background:var(--berry);border-radius:12px;padding:8px;box-shadow:0 4px 8px rgba(0,0,0,.3)}
+.lab{background:var(--paper);color:var(--ink);border-radius:5px;padding:1px 8px;font-family:'Caveat',cursive;font-size:19px;text-align:center}
+.reels{display:flex;justify-content:center;align-items:center;margin:6px 0}
+.reel{display:block;width:30px;height:30px;border-radius:50%;border:5px solid var(--rose);background:var(--card);box-sizing:border-box;position:relative}
+.cas.on .reel{animation:spin 4s linear infinite}
+.reel:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--berry)}
+.tape{display:block;width:50px;height:5px;background:#2A1E1A;margin:0 -2px}
+.cas iframe{width:100%;display:block;border:0;border-radius:10px;margin-top:6px}
+.cas iframe.yt{width:200px;height:200px;margin:6px auto 0}
+.cas .row{margin:0;justify-content:center}
+.cas .b{min-height:36px;padding:0 12px;font-size:16px}
+.cas .b.on{background:#FFFFF0;color:var(--berry)}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.reel{animation:none}}
+@media (prefers-reduced-motion:reduce){.cas.on .reel{animation:none}}
 .tb{width:54px;height:54px;border:2px solid var(--berry);background:var(--card);border-radius:8px;padding:2px;cursor:pointer}
 .tb.on{background:var(--rose)}.tb img{max-width:100%;max-height:100%}
 .x{border:none;background:none;color:var(--berry);font-size:22px;cursor:pointer;min-width:32px;min-height:44px}
-.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:28px 18px;padding:26px 14px;border:3px dashed var(--berry);border-radius:10px;background-color:var(--card);background-image:repeating-linear-gradient(0deg,rgba(140,36,51,.10) 0 24px,transparent 24px 48px),repeating-linear-gradient(90deg,rgba(140,36,51,.10) 0 24px,transparent 24px 48px);min-height:200px}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:28px 18px;padding:26px 14px;border:3px dashed var(--berry);border-radius:10px;background-color:var(--card);background-image:repeating-linear-gradient(0deg,rgba(140,36,51,.10) 0 24px,transparent 24px 48px),repeating-linear-gradient(90deg,rgba(140,36,51,.10) 0 24px,transparent 24px 48px);min-height:200px;align-items:start}
 .empty{grid-column:1/-1;text-align:center;font-size:24px;padding:30px}
 .pol{position:relative;background:var(--card);padding:12px;box-shadow:0 6px 14px rgba(0,0,0,.25);transform:rotate(var(--r));transition:transform .2s}
 .pol:hover{transform:rotate(0)}
 .pol:before{content:"";position:absolute;top:-11px;left:30%;width:40%;height:22px;background:var(--rose);opacity:.85;transform:rotate(-3deg);z-index:3}
-.ph{position:relative;aspect-ratio:1;overflow:hidden;background:var(--rose)}
-.ph>img:first-child{width:100%;height:100%;object-fit:cover;display:block}
+.ph{position:relative;overflow:hidden;background:var(--rose);cursor:zoom-in}
+.ph>img:first-child{width:100%;height:auto;display:block}
 .ds{position:absolute;right:5px;bottom:5px;background:rgba(60,38,30,.75);color:#FFFFF0;font-size:14px;font-weight:600;padding:0 6px;z-index:2}
-.stk{position:absolute;width:30%;transform:translate(-50%,-50%);pointer-events:none;z-index:2;user-select:none}
-.stk[data-s]{pointer-events:auto;cursor:grab;touch-action:none}
+.stk{position:absolute;pointer-events:none;z-index:2;user-select:none}
+.stk.ed1{pointer-events:auto;cursor:grab;touch-action:none}
+.stk.sel{outline:2px dashed #FFFFF0;outline-offset:3px}
+.ov{position:fixed;inset:0;background:rgba(30,18,14,.88);z-index:50;overflow:auto;display:flex;padding:14px;box-sizing:border-box}
+.ed,.vw{background:var(--paper);border-radius:12px;padding:14px;max-width:640px;width:100%;margin:auto;box-sizing:border-box}
+.pol.big{transform:none;max-width:480px;margin:6px auto 12px}.pol.big:hover{transform:none}
+.vw .ph{cursor:default}
 .cap{font-family:'Caveat',cursive;font-size:24px;text-align:center;margin:8px 0 0;min-height:30px}
 .by{text-align:center;font-weight:600;color:var(--berry)}
 .pol .b,.pol select{min-height:40px;padding:0 12px;font-size:17px}
@@ -60,7 +70,7 @@ input,select{min-height:44px;padding:0 14px;border:2px solid var(--berry);border
 <body>
 <header><h1>Memento</h1><div id="me"></div></header>
 <main id="app"></main>
-<p class="foot">Memento · v7</p>
+<p class="foot">Memento · v9</p>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script>
 const SB=supabase.createClient('https://nmfqsiekhqbxdqecwjrs.supabase.co','sb_publishable_ui7XTq7W9QJ8npHcjQqn1g_czhpJwyc');
@@ -68,7 +78,7 @@ const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Objec
 const F={n:'none',w:'sepia(.35) saturate(1.3) contrast(1.05)',f:'contrast(.85) brightness(1.1) saturate(.7)',b:'grayscale(1) contrast(1.05)',d:'brightness(1.1) contrast(.9) saturate(1.2) blur(.6px)',v:'sepia(.7) contrast(.95)'};
 const FN={n:'No filter',w:'Warm film',f:'Faded',b:'Black & white',d:'Dreamy',v:'Vintage'};
 const FR={none:'Classic',stitch:'Stitched',gold:'Gold',film:'Film strip',rose:'Rose paper'};
-let PM={},U=null,ADM=false,folders=[],cur=null,posts=[],tracks=[],stk=[],sel=null,msg='',armed='';
+let OPEN=new Set(),PM={},U=null,ADM=false,folders=[],cur=null,posts=[],tracks=[],stk=[],sel=null,msg='',armed='';
 const say=m=>{msg=m;render()};
 const tilt=id=>{let n=0;for(const c of id)n=(n*31+c.charCodeAt(0))%97;return (n%9)-4};
 const pub=(b,p)=>SB.storage.from(b).getPublicUrl(p).data.publicUrl;
@@ -99,22 +109,57 @@ function auth(){
    h('button',{class:'b on',onclick:async()=>{const r=await SB.auth.signInWithPassword({email:em(),password:p.value});if(r.error)return say('Wrong username or password.');U=r.data.user;await boot();render()}},'Sign in'),
    h('button',{class:'b',onclick:async()=>{const r=await SB.auth.signUp({email:em(),password:p.value,options:{data:{username:name(),code:c.value.trim()}}});if(r.error)return say('Could not sign up. Check the site code, use 3-20 letters, numbers or _ for the username, and 6+ characters for the password.');if(r.data.session){U=r.data.user;await boot();render()}else say('Account made! Now sign in.')}},'Sign up')),
   h('p',{class:'m',role:'status'},msg))}
+const clamp=v=>Math.min(100,Math.max(0,v));
+const stkEl=s=>h('img',{class:'stk',src:pub('stickers',s.p),alt:'Sticker',draggable:'false',style:'left:'+s.x+'%;top:'+s.y+'%;width:'+(s.s||30)+'%;transform:translate(-50%,-50%) rotate('+(s.r||0)+'deg)'});
+function stamp(p){const d=new Date(p.created_at),z=n=>String(n).padStart(2,'0');return z(d.getMonth()+1)+'·'+z(d.getDate())+'·’'+String(d.getFullYear()).slice(2)}
+function phBox(p,open=true){
+ const b=h('div',{class:'ph'},h('img',{src:pub('photos',p.path),alt:p.caption||'Photo',style:'filter:'+(F[p.filter]||'none')}),h('span',{class:'ds'},stamp(p)),(p.stickers||[]).map(stkEl));
+ if(open){b.tabIndex=0;b.setAttribute('role','button');b.setAttribute('aria-label','Open photo');b.onclick=()=>viewer(p);b.onkeydown=e=>{if(e.key==='Enter')viewer(p)}}
+ return b}
+function viewer(p){
+ const ov=h('div',{class:'ov',onclick:e=>{if(e.target===ov)ov.remove()}});
+ ov.append(h('div',{class:'vw'},h('div',{class:'pol big f-'+(p.frame||'none')},phBox(p,false),h('div',{class:'cap'},p.caption||''),h('div',{class:'by'},'@'+(PM[p.author]||'friend'))),h('div',{class:'row'},h('button',{class:'b on',onclick:()=>ov.remove()},'Close'))));
+ document.body.append(ov)}
+function editor(p){
+ const D={filter:p.filter||'n',frame:p.frame||'none',caption:p.caption||'',st:JSON.parse(JSON.stringify(p.stickers||[]))};
+ let sel=-1;
+ const ov=h('div',{class:'ov'}),ph=h('div',{class:'ph',style:'cursor:default'}),img=h('img',{src:pub('photos',p.path),alt:'Photo',style:'filter:'+(F[D.filter]||'none')});
+ const pol=h('div',{class:'pol big f-'+D.frame},ph);
+ const size=h('input',{type:'range',min:'8',max:'90','aria-label':'Sticker size'}),rot=h('input',{type:'range',min:'-180',max:'180','aria-label':'Sticker rotation'});
+ const ctl=h('div',{class:'row'},h('span',{},'Size'),size,h('span',{},'Turn'),rot,h('button',{class:'b',onclick:()=>{if(sel<0)return;D.st.splice(sel,1);sel=-1;draw()}},'Remove sticker'));
+ const paint=(el,s)=>{el.style.left=s.x+'%';el.style.top=s.y+'%';el.style.width=(s.s||30)+'%';el.style.transform='translate(-50%,-50%) rotate('+(s.r||0)+'deg)'};
+ function sync(){const s=D.st[sel];ctl.style.opacity=s?1:.5;size.disabled=rot.disabled=!s;if(s){size.value=s.s||30;rot.value=s.r||0}}
+ function draw(){
+  ph.replaceChildren(img,h('span',{class:'ds'},stamp(p)));
+  D.st.forEach((s,i)=>{const el=stkEl(s);el.classList.add('ed1');if(i===sel)el.classList.add('sel');
+   el.onpointerdown=e=>{e.preventDefault();sel=i;ph.querySelectorAll('.stk').forEach((x,j)=>x.classList.toggle('sel',j===i));sync();el.setPointerCapture(e.pointerId);const r=ph.getBoundingClientRect();
+    el.onpointermove=ev=>{s.x=clamp((ev.clientX-r.left)/r.width*100);s.y=clamp((ev.clientY-r.top)/r.height*100);paint(el,s)};
+    el.onpointerup=()=>{el.onpointermove=null;el.onpointerup=null}};
+   ph.append(el)});
+  sync()}
+ size.oninput=()=>{const s=D.st[sel];if(s){s.s=+size.value;paint(ph.querySelectorAll('.stk')[sel],s)}};
+ rot.oninput=()=>{const s=D.st[sel];if(s){s.r=+rot.value;paint(ph.querySelectorAll('.stk')[sel],s)}};
+ draw();
+ const fl=h('select',{'aria-label':'Filter',onchange:e=>{D.filter=e.target.value;img.style.filter=F[D.filter]||'none'}},Object.keys(F).map(k=>opt(k,FN[k],k===D.filter)));
+ const fr=h('select',{'aria-label':'Frame',onchange:e=>{D.frame=e.target.value;pol.className='pol big f-'+D.frame}},Object.entries(FR).map(([k,v])=>opt(k,v,k===D.frame)));
+ const cap=h('input',{value:D.caption,maxlength:'140','aria-label':'Caption',placeholder:'Caption',style:'flex:1;min-width:160px',oninput:()=>{D.caption=cap.value}});
+ const tray=stk.length?stk.map(s=>h('button',{class:'tb',type:'button','aria-label':'Add sticker '+(s.name||''),onclick:()=>{D.st.push({p:s.path,x:50,y:50,s:30,r:0});sel=D.st.length-1;draw()}},h('img',{src:pub('stickers',s.path),alt:''}))):h('span',{},'No stickers yet. The admin can upload some.');
+ ov.append(h('div',{class:'ed'},h('h3',{},'Edit photo'),pol,h('div',{class:'row'},fl,fr,cap),h('p',{class:'m'},'Tap a sticker to add it. Drag it on the photo, then use the sliders.'),h('div',{class:'row'},tray),ctl,
+  h('div',{class:'row'},h('button',{class:'b on',onclick:()=>{ov.remove();act(()=>SB.from('posts').update({filter:D.filter,frame:D.frame,caption:D.caption.trim(),stickers:D.st}).eq('id',p.id))}},'Done'),h('button',{class:'b',onclick:()=>ov.remove()},'Cancel'))));
+ document.body.append(ov)}
 function postCard(p){
  const own=p.author===U.id,liked=p.reactions.some(r=>r.user_id===U.id),d=new Date(p.created_at),z=n=>String(n).padStart(2,'0');
  const ci=h('input',{placeholder:'Leave a note…','aria-label':'Comment'});
  const send=()=>{const t=ci.value.trim();if(t)act(()=>SB.from('comments').insert({post_id:p.id,body:t}))};
  ci.onkeydown=e=>{if(e.key==='Enter')send()};
- const sts=(p.stickers||[]).map((s,i)=>{const a={class:'stk',src:pub('stickers',s.p),alt:'Sticker',draggable:'false',style:'left:'+s.x+'%;top:'+s.y+'%'};if(own)a['data-s']=p.id+':'+i;return h('img',a)});
- const addSt=()=>{if(!sel)return say('Tap a sticker in the sticker row first.');act(()=>SB.from('posts').update({stickers:[...(p.stickers||[]),{p:sel,x:25+Math.random()*50,y:25+Math.random()*50}]}).eq('id',p.id))};
  const del=()=>{if(armed===p.id)act(async()=>{await SB.storage.from('photos').remove([p.path]);return SB.from('posts').delete().eq('id',p.id)});else{armed=p.id;render()}};
  return h('article',{class:'pol f-'+(p.frame||'none'),style:'--r:'+tilt(p.id)+'deg'},
-  h('div',{class:'ph'},h('img',{src:pub('photos',p.path),alt:p.caption||'Photo',style:'filter:'+(F[p.filter]||'none')}),h('span',{class:'ds'},z(d.getMonth()+1)+'·'+z(d.getDate())+'·’'+String(d.getFullYear()).slice(2)),sts),
+  phBox(p),
   h('div',{class:'cap'},p.caption||''),h('div',{class:'by'},'@'+(PM[p.author]||'friend')),
   h('div',{class:'row'},
    h('button',{class:'b'+(liked?' on':''),onclick:()=>act(()=>liked?SB.from('reactions').delete().eq('post_id',p.id).eq('user_id',U.id):SB.from('reactions').insert({post_id:p.id}))},'♥ '+p.reactions.length),
-   own&&h('button',{class:'b',onclick:addSt},'+ Sticker'),
+   own&&h('button',{class:'b',onclick:()=>editor(p)},'Edit'),
    (own||ADM)&&h('button',{class:'b',onclick:del},armed===p.id?'Sure?':'Delete')),
-  own&&h('div',{class:'row'},h('select',{'aria-label':'Frame',onchange:e=>act(()=>SB.from('posts').update({frame:e.target.value}).eq('id',p.id))},Object.entries(FR).map(([k,v])=>opt(k,v,k===(p.frame||'none'))))),
   [...p.comments].sort((a,b)=>a.created_at<b.created_at?-1:1).map(c=>h('div',{class:'cm'},h('b',{},'@'+(PM[c.author]||'friend')+' '),c.body)),
   h('div',{class:'row'},ci,h('button',{class:'b',onclick:send},'Post')))}
 function app(){
@@ -131,11 +176,11 @@ function app(){
  if(isMem){const file=h('input',{type:'file',accept:'image/*','aria-label':'Photo'}),cap=h('input',{placeholder:'Caption',maxlength:'140','aria-label':'Caption'}),fl=h('select',{'aria-label':'Filter'},Object.keys(F).map(k=>opt(k,FN[k]))),fr=h('select',{'aria-label':'Frame'},Object.entries(FR).map(([k,v])=>opt(k,v)));
   out.push(h('div',{class:'row'},file,cap,fl,fr,h('button',{class:'b on',onclick:()=>{if(!file.files[0])return say('Pick a photo first.');act(async()=>{const b=await shrink(file.files[0],1080,'image/jpeg',.8),path=cur+'/'+crypto.randomUUID()+'.jpg';const up=await SB.storage.from('photos').upload(path,b,{contentType:'image/jpeg'});if(up.error)return up;return SB.from('posts').insert({folder_id:cur,path,caption:cap.value.trim(),filter:fl.value,frame:fr.value})})}},'+ Add photo')))}
  else out.push(h('p',{class:'m'},'You can look, react and comment. Ask the folder’s creator to invite you to add photos.'));
- const tray=h('div',{class:'panel'},h('div',{class:'row'},h('strong',{},'Stickers:'),stk.length?stk.map(s=>h('span',{},h('button',{class:'tb'+(sel===s.path?' on':''),'aria-label':'Sticker '+(s.name||''),onclick:()=>{sel=s.path;render()}},h('img',{src:pub('stickers',s.path),alt:s.name||'Sticker'})),ADM&&h('button',{class:'x','aria-label':'Remove sticker',onclick:()=>act(async()=>{await SB.storage.from('stickers').remove([s.path]);return SB.from('stickers').delete().eq('id',s.id)})},'×'))):'none yet',h('span',{},'Pick one, then tap "+ Sticker" on your photo. Drag to move, double-tap to remove.')));
+ const tray=h('div',{class:'panel'},h('div',{class:'row'},h('strong',{},'Stickers:'),stk.length?stk.map(s=>h('span',{},h('button',{class:'tb'+(sel===s.path?' on':''),'aria-label':'Sticker '+(s.name||''),onclick:()=>{sel=s.path;render()}},h('img',{src:pub('stickers',s.path),alt:s.name||'Sticker'})),ADM&&h('button',{class:'x','aria-label':'Remove sticker',onclick:()=>act(async()=>{await SB.storage.from('stickers').remove([s.path]);return SB.from('stickers').delete().eq('id',s.id)})},'×'))):'none yet',h('span',{},'Tap Edit on your photo to use them.')));
  if(ADM){const sf=h('input',{type:'file',accept:'image/*','aria-label':'Sticker image'}),sn=h('input',{placeholder:'Sticker name','aria-label':'Sticker name'});
   tray.append(h('div',{class:'row'},h('strong',{},'Admin:'),sf,sn,h('button',{class:'b on',onclick:()=>{if(!sf.files[0])return say('Pick a sticker image first.');act(async()=>{const b=await shrink(sf.files[0],400,'image/png'),path=crypto.randomUUID()+'.png';const up=await SB.storage.from('stickers').upload(path,b,{contentType:'image/png'});if(up.error)return up;return SB.from('stickers').insert({path,name:sn.value.trim()})})}},'Upload sticker')))}
  out.push(tray);
- const mix=h('div',{class:'panel'},h('h3',{},'Mixtape'),tracks.map((t,i)=>{const e=emb(t.url);return h('div',{class:'cas'},h('div',{class:'lab'},'Side A · Track '+(i+1)+' · @'+(PM[t.added_by]||'friend')),h('div',{class:'reels','aria-hidden':'true'},h('i',{class:'reel'}),h('i',{class:'tape'}),h('i',{class:'reel'})),e?h('iframe',{src:e,title:'Music player',height:e.includes('youtube')?'220':'152',loading:'lazy',allow:'encrypted-media; autoplay'}):h('a',{href:t.url,target:'_blank',rel:'noopener',style:'color:#FFFFF0'},t.url),(t.added_by===U.id||owner||ADM)&&h('div',{class:'row'},h('span',{}),h('button',{class:'b',onclick:()=>act(()=>SB.from('tracks').delete().eq('id',t.id))},'Eject')))}),tracks.length?null:h('p',{},'No songs yet.'));
+ const mix=h('div',{class:'panel'},h('h3',{},'Mixtape'),h('div',{class:'mixg'},tracks.map((t,i)=>{const e=emb(t.url),on=OPEN.has(t.id);return h('div',{class:'cas'+(on?' on':'')},h('div',{class:'lab'},'Track '+(i+1)+' · @'+(PM[t.added_by]||'friend')),h('div',{class:'reels','aria-hidden':'true'},h('i',{class:'reel'}),h('i',{class:'tape'}),h('i',{class:'reel'})),h('div',{class:'row'},h('button',{class:'b on',onclick:()=>{if(on)OPEN.delete(t.id);else OPEN.add(t.id);render()}},on?'Close':'▶ Play'),(t.added_by===U.id||owner||ADM)&&h('button',{class:'b',onclick:()=>act(()=>SB.from('tracks').delete().eq('id',t.id))},'Eject')),on&&(e?h('iframe',{class:e.includes('youtube')?'yt':'',src:e,title:'Music player',height:e.includes('youtube')?'200':(/embed\/(track|episode)\//.test(e)?'80':'152'),allow:'encrypted-media; autoplay'}):h('a',{href:t.url,target:'_blank',rel:'noopener',style:'color:#FFFFF0'},t.url)))})),tracks.length?null:h('p',{},'No songs yet.'));
  if(isMem){const ti=h('input',{placeholder:'Paste a Spotify or YouTube link','aria-label':'Music link',style:'flex:1;min-width:200px'});
   mix.append(h('div',{class:'row'},ti,h('button',{class:'b on',onclick:()=>{const u=ti.value.trim();if(!emb(u))return say('Paste a Spotify or YouTube song, album or playlist link.');act(()=>SB.from('tracks').insert({folder_id:cur,url:u}))}},'Add to mixtape')))}
  out.push(mix);
@@ -144,11 +189,7 @@ function app(){
 function render(){
  const me=document.getElementById('me');me.replaceChildren(U?h('span',{},(ADM?'Admin · ':'')+'@'+(PM[U.id]||'')+' ',h('button',{class:'b',onclick:async()=>{await SB.auth.signOut();U=null;ADM=false;folders=[];posts=[];cur=null;render()}},'Sign out')):'');
  document.getElementById('app').replaceChildren(...[].concat(U?app():auth()))}
-let drag=null;
-document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-s]');if(b){drag=b;b._x=null;b.setPointerCapture(e.pointerId)}});
-document.addEventListener('pointermove',e=>{if(!drag)return;const r=drag.parentElement.getBoundingClientRect(),x=Math.min(100,Math.max(0,(e.clientX-r.left)/r.width*100)),y=Math.min(100,Math.max(0,(e.clientY-r.top)/r.height*100));drag.style.left=x+'%';drag.style.top=y+'%';drag._x=x;drag._y=y});
-document.addEventListener('pointerup',()=>{if(!drag)return;const [id,i]=drag.dataset.s.split(':'),p=posts.find(x=>x.id===id);if(p&&drag._x!=null){p.stickers[+i].x=drag._x;p.stickers[+i].y=drag._y;SB.from('posts').update({stickers:p.stickers}).eq('id',id).then(r=>{if(r.error)say(r.error.message)})}drag=null});
-document.addEventListener('dblclick',e=>{const b=e.target.closest('[data-s]');if(!b)return;const [id,i]=b.dataset.s.split(':'),p=posts.find(x=>x.id===id);if(!p)return;const arr=p.stickers.filter((_,j)=>j!==+i);act(()=>SB.from('posts').update({stickers:arr}).eq('id',id))});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov').forEach(o=>o.remove())});
 (async()=>{const s=await SB.auth.getSession();U=s.data.session?.user||null;if(U)await boot();render()})();
 </script>
 </body>
