@@ -112,7 +112,7 @@ body[data-theme=xmas] #fx span{color:#9DB4C0}body[data-theme=val] #fx span{color
 <header><h1>Memento</h1><div id="me"></div></header>
 <div id="ban" role="status"></div>
 <main id="app"></main>
-<p class="foot">Memento · v14</p>
+<p class="foot">Memento · v15</p>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script>
 const SB=supabase.createClient('https://nmfqsiekhqbxdqecwjrs.supabase.co','sb_publishable_ui7XTq7W9QJ8npHcjQqn1g_czhpJwyc');
@@ -131,7 +131,7 @@ async function boot(){try{await loadFolders()}catch(e){msg=e.message||'Could not
 async function loadFolders(){
  const pr=await SB.from('profiles').select('id,username,is_admin');if(pr.error)throw pr.error;
  PM={};(pr.data||[]).forEach(x=>{PM[x.id]=x.username;if(x.id===U.id)ADM=x.is_admin});
- const r=await SB.from('folders').select('id,name,creator,is_public,members(user_id)').order('created_at');if(r.error)throw r.error;
+ const r=await SB.from('folders').select('id,name,creator,is_public,is_private,members(user_id)').order('created_at');if(r.error)throw r.error;
  folders=r.data||[];if(!folders.find(f=>f.id===cur))cur=folders[0]?.id||null;
  const s=await SB.from('stickers').select('*').order('created_at');if(s.error)throw s.error;stk=s.data||[];
  await loadPosts()}
@@ -280,13 +280,13 @@ function app(){
  if(GUEST)return guestApp();
  const f=folders.find(x=>x.id===cur),isMem=f&&f.members.some(m=>m.user_id===U.id),owner=f&&f.creator===U.id;
  const nf=el('nf',()=>h('input',{placeholder:'New folder name','aria-label':'New folder name'}));
- const out=[h('div',{class:'tabs'},folders.map(x=>h('button',{class:'b'+(x.id===cur?' on':''),onclick:async()=>{cur=x.id;armed='';try{await loadPosts()}catch(e){msg=e.message}render()}},x.name)),nf,
+ const out=[h('div',{class:'tabs'},folders.map(x=>h('button',{class:'b'+(x.id===cur?' on':''),onclick:async()=>{cur=x.id;armed='';try{await loadPosts()}catch(e){msg=e.message}render()}},x.name+(x.is_private?' (private)':''))),nf,
   h('button',{class:'b',onclick:()=>{const n=nf.value.trim();if(n)act(async()=>{const r=await SB.from('folders').insert({name:n}).select().single();if(r.data){cur=r.data.id;nf.value=''}return r})}},'+ New folder')),
   h('p',{class:'m',role:'status'},msg)];
  if(!f){out.push(h('div',{class:'board'},h('div',{class:'empty'},'Make your first folder to start.')));return out}
  out.push(h('div',{class:'row'},h('span',{},h('strong',{},'Members: '),f.members.map(m=>'@'+(PM[m.user_id]||'friend')).join(', ')),
   (owner||ADM)&&h('button',{class:'b',onclick:()=>{if(armed!=='folder'){armed='folder';return render()}const id=f.id;act(async()=>{const r=await SB.from('posts').select('path').eq('folder_id',id);if(r.data&&r.data.length)await SB.storage.from('photos').remove(r.data.map(x=>x.path));cur=null;return SB.from('folders').delete().eq('id',id)})}},armed==='folder'?'Tap again: delete folder and all its photos':'Delete folder')));
- if(owner||ADM)out.push(h('div',{class:'row'},h('button',{class:'b'+(f.is_public?' on':''),onclick:()=>act(()=>SB.from('folders').update({is_public:!f.is_public}).eq('id',f.id))},'Guests can view: '+(f.is_public?'On':'Off')),h('span',{},'Guests see this folder without an account, and can only look.')));
+ if(owner||ADM)out.push(h('div',{class:'row'},h('button',{class:'b'+(f.is_public?' on':''),onclick:()=>act(()=>SB.from('folders').update({is_public:!f.is_public,is_private:false}).eq('id',f.id))},'Guests can view: '+(f.is_public?'On':'Off')),h('button',{class:'b'+(f.is_private?' on':''),onclick:()=>act(()=>SB.from('folders').update({is_private:!f.is_private,is_public:false}).eq('id',f.id))},'Private: '+(f.is_private?'On':'Off')),h('span',{},'Guests can only look. Private folders are seen only by their members and the admin.')));
  if(owner||ADM){const iv=el('iv',()=>h('input',{placeholder:'Invite by username','aria-label':'Invite by username'}));
   out.push(h('div',{class:'row'},iv,h('button',{class:'b on',onclick:()=>act(async()=>{const n=iv.value.trim().toLowerCase().replace('@','');const r=await SB.from('profiles').select('id').eq('username',n).maybeSingle();if(!r.data)throw new Error('No friend with that username.');const rr=await SB.from('members').insert({folder_id:cur,user_id:r.data.id});if(!rr.error)iv.value='';return rr})},'Invite')))}
  if(isMem){const file=el('ph',()=>{const x=h('input',{type:'file',accept:'image/*','aria-label':'Photo'});x.onchange=updPV;return x}),cap=el('cap',()=>{const x=h('input',{placeholder:'Caption',maxlength:'140','aria-label':'Caption'});x.oninput=updPV;return x}),fl=el('fl',()=>{const x=h('select',{'aria-label':'Filter'},Object.keys(F).map(k=>opt(k,FN[k])));x.onchange=updPV;return x}),fr=el('fr',()=>{const x=h('select',{'aria-label':'Frame'},Object.entries(FR).map(([k,v])=>opt(k,v)));x.onchange=updPV;return x});
