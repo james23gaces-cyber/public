@@ -53,7 +53,7 @@ async function loadFolders(){
  const r=await SB.from('folders').select('id,name,creator,members(user_id,profiles(username))').order('created_at');
  if(r.error)throw r.error;folders=r.data||[];if(!folders.find(f=>f.id===cur))cur=folders[0]?.id||null;await loadPosts()}
 async function loadPosts(){posts=[];if(!cur)return;
- const r=await SB.from('posts').select('*,profiles(username),reactions(user_id),comments(id,body,created_at,profiles(username))').eq('folder_id',cur).order('created_at',{ascending:false});
+ const r=await SB.from('posts').select('*,profiles!author(username),reactions(user_id),comments(id,body,created_at,profiles(username))').eq('folder_id',cur).order('created_at',{ascending:false});
  if(r.error)throw r.error;posts=r.data||[]}
 function shrink(file){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,1080/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('Could not read that photo')),'image/jpeg',.8)};im.onerror=()=>no(new Error('Could not read that photo'));im.src=u})}
 function auth(){
@@ -85,13 +85,13 @@ function app(){
   h('button',{class:'b',onclick:()=>{const n=nf.value.trim();if(n)act(async()=>{const r=await SB.from('folders').insert({name:n}).select().single();if(r.data)cur=r.data.id;return r})}},'+ New folder'));
  const out=[tabs,h('p',{class:'m',role:'status'},msg)];
  if(!f){out.push(h('div',{class:'board'},h('div',{class:'empty'},'Make your first folder to start.')));return out}
- out.push(h('div',{},h('strong',{},'Members: '),f.members.map(m=>'@'+(m.profiles?.username||'friend')).join(', ')));
+ out.push(h('p',{class:'m'},'Photos found in this folder: '+posts.length+' (version 4)'));out.push(h('div',{},h('strong',{},'Members: '),f.members.map(m=>'@'+(m.profiles?.username||'friend')).join(', ')));
  if(owner){const iv=h('input',{placeholder:'Invite by username','aria-label':'Invite by username'});
   out.push(h('div',{class:'row'},iv,h('button',{class:'b on',onclick:()=>act(async()=>{const n=iv.value.trim().toLowerCase().replace('@','');const r=await SB.from('profiles').select('id').eq('username',n).maybeSingle();if(!r.data)throw new Error('No friend with that username.');return SB.from('members').insert({folder_id:cur,user_id:r.data.id})})},'Invite')))}
  if(isMem){const file=h('input',{type:'file',accept:'image/*','aria-label':'Photo'}),cap=h('input',{placeholder:'Caption',maxlength:'140','aria-label':'Caption'}),fl=h('select',{'aria-label':'Filter'},Object.keys(F).map(k=>h('option',{value:k},FN[k])));
   out.push(h('div',{class:'row'},file,cap,fl,h('button',{class:'b on',onclick:()=>{if(!file.files[0])return say('Pick a photo first.');act(async()=>{const b=await shrink(file.files[0]),path=cur+'/'+crypto.randomUUID()+'.jpg';const up=await SB.storage.from('photos').upload(path,b,{contentType:'image/jpeg'});if(up.error)return up;return SB.from('posts').insert({folder_id:cur,path,caption:cap.value.trim(),filter:fl.value})})}},'+ Add photo')))}
  else out.push(h('p',{class:'m'},'You can look, react and comment. Ask the folder’s creator to invite you to add photos.'));
- out.push(h('div',{class:'board'},posts.length?posts.map(postCard):h('div',{class:'empty'},'No photos yet.')));
+ out.push(h('div',{class:'board'},posts.length?posts.map(p=>{try{return postCard(p)}catch(e){return h('div',{class:'m'},'Could not show a photo: '+e.message)}}):h('div',{class:'empty'},'No photos yet.')));
  return out}
 function render(){
  $me=document.getElementById('me');$me.replaceChildren(U?h('span',{},'Signed in ',h('button',{class:'b',onclick:async()=>{await SB.auth.signOut();U=null;folders=[];posts=[];cur=null;render()}},'Sign out')):'');
@@ -100,3 +100,4 @@ function render(){
 </script>
 </body>
 </html>
+
