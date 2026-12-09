@@ -112,7 +112,7 @@ body[data-theme=xmas] #fx span{color:#9DB4C0}body[data-theme=val] #fx span{color
 <header><h1>Memento</h1><div id="me"></div></header>
 <div id="ban" role="status"></div>
 <main id="app"></main>
-<p class="foot">Memento · v15</p>
+<p class="foot">Memento · v16</p>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script>
 const SB=supabase.createClient('https://nmfqsiekhqbxdqecwjrs.supabase.co','sb_publishable_ui7XTq7W9QJ8npHcjQqn1g_czhpJwyc');
@@ -158,17 +158,18 @@ const stkEl=(s,ed)=>{const st='left:'+s.x+'%;top:'+s.y+'%;width:'+(s.s||30)+'%;t
  return h('div',{class:'stk',style:st},h('img',{src:pub('stickers',s.p),alt:'Sticker',draggable:'false'}),h('span',{class:'hd','aria-label':'Drag to resize'}))};
 function stamp(p){const d=new Date(p.created_at),z=n=>String(n).padStart(2,'0');return z(d.getMonth()+1)+'·'+z(d.getDate())+'·’'+String(d.getFullYear()).slice(2)}
 function phBox(p,open=true){
- const b=h('div',{class:'ph'},h('img',{src:pub('photos',p.path),alt:p.caption||'Photo',style:'filter:'+(F[p.filter]||'none')}),h('span',{class:'ds'},stamp(p)),(p.stickers||[]).map(stkEl));
+ const b=h('div',{class:'ph'},h('img',{src:pub('photos',p.path),alt:p.caption||'Photo',style:'filter:'+(F[p.filter]||'none')}),h('span',{class:'ds'},stamp(p)),(p.stickers||[]).map(s=>stkEl(s)));
  if(open){b.tabIndex=0;b.setAttribute('role','button');b.setAttribute('aria-label','Open photo');b.onclick=()=>viewer(p);b.onkeydown=e=>{if(e.key==='Enter')viewer(p)}}
  return b}
 let PVU=null;
 const PV=h('div',{class:'pol big pv'},h('div',{class:'ph',style:'cursor:default'},h('img',{alt:'Preview'})),h('div',{class:'cap'}),h('div',{class:'by'},'Preview'));PV.style.display='none';
+let DST=[];const PVB=h('div',{class:'row'},h('button',{class:'b on',onclick:()=>{const f=EL.ph&&EL.ph.files[0];if(!f)return;editor({src:PVU,filter:EL.fl.value,frame:EL.fr.value,caption:EL.cap.value,stickers:DST,created_at:new Date().toISOString()},{onDone:D=>{DST=D.st;updPV()}})}},'Add stickers')),PVW=h('div',{},PV,PVB);PVW.style.display='none';
 function updPV(){
  const f=EL.ph&&EL.ph.files[0];
  if(PVU){URL.revokeObjectURL(PVU);PVU=null}
- if(!f){PV.style.display='none';return}
+ if(!f){PVW.style.display='none';return}
  PVU=URL.createObjectURL(f);const im=PV.querySelector('img');im.src=PVU;im.style.filter=F[EL.fl.value]||'none';
- PV.className='pol big pv f-'+EL.fr.value;PV.querySelector('.cap').textContent=EL.cap.value;PV.style.display=''}
+ PV.className='pol big pv f-'+EL.fr.value;PV.querySelector('.cap').textContent=EL.cap.value;PV.querySelectorAll('.stk').forEach(x=>x.remove());PV.querySelector('.ph').append(...DST.map(s=>stkEl(s)));PVW.style.display=''}
 const loadImg=u=>new Promise((ok,no)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=()=>no(new Error('Could not load the image'));i.src=u});
 const MX={sepia:a=>{const b=1-a;return [.393+.607*b,.769-.769*b,.189-.189*b,.349-.349*b,.686+.314*b,.168-.168*b,.272-.272*b,.534-.534*b,.131+.869*b]},
  sat:v=>[.213+.787*v,.715-.715*v,.072-.072*v,.213-.213*v,.715+.285*v,.072-.072*v,.213-.213*v,.715-.715*v,.072+.928*v],
@@ -225,10 +226,11 @@ function viewer(p){
  const ov=h('div',{class:'ov view',onclick:e=>{if(e.target===ov)ov.remove()}}),sz=h('select',{'aria-label':'Image size'},opt('ft','Feed 4:5',true),opt('sq','Square'),opt('st','Story 9:16'));
  ov.append(h('div',{class:'vw'},h('div',{class:'pol big f-'+(p.frame||'none')},phBox(p,false),h('div',{class:'cap'},p.caption||''),h('div',{class:'by'},'@'+(PM[p.author]||'friend'))),h('div',{class:'row'},h('button',{class:'b on',onclick:()=>makePng(p,sz.value)},'Save image'),sz,h('button',{class:'b',onclick:()=>ov.remove()},'Close'))));
  document.body.append(ov)}
-function editor(p){
+async function reloadStk(){const r=await SB.from('stickers').select('*').order('created_at');if(!r.error)stk=r.data||[]}
+function editor(p,opts){
  const D={filter:p.filter||'n',frame:p.frame||'none',caption:p.caption||'',st:JSON.parse(JSON.stringify(p.stickers||[]))};
  let sel=-1;
- const ov=h('div',{class:'ov'}),ph=h('div',{class:'ph',style:'cursor:default'}),img=h('img',{src:pub('photos',p.path),alt:'Photo',style:'filter:'+(F[D.filter]||'none')});
+ const ov=h('div',{class:'ov'}),ph=h('div',{class:'ph',style:'cursor:default'}),img=h('img',{src:p.src||pub('photos',p.path),alt:'Photo',style:'filter:'+(F[D.filter]||'none')});
  const pol=h('div',{class:'pol big f-'+D.frame},ph);
  const size=h('input',{type:'range',min:'8',max:'90','aria-label':'Sticker size'}),rot=h('input',{type:'range',min:'-180',max:'180','aria-label':'Sticker rotation'});
  const ctl=h('div',{class:'row'},h('span',{},'Size'),size,h('span',{},'Turn'),rot,h('button',{class:'b',onclick:()=>{if(sel<0)return;D.st.splice(sel,1);sel=-1;draw()}},'Remove sticker'));
@@ -251,9 +253,19 @@ function editor(p){
  const fl=h('select',{'aria-label':'Filter',onchange:e=>{D.filter=e.target.value;img.style.filter=F[D.filter]||'none'}},Object.keys(F).map(k=>opt(k,FN[k],k===D.filter)));
  const fr=h('select',{'aria-label':'Frame',onchange:e=>{D.frame=e.target.value;pol.className='pol big f-'+D.frame}},Object.entries(FR).map(([k,v])=>opt(k,v,k===D.frame)));
  const cap=h('input',{value:D.caption,maxlength:'140','aria-label':'Caption',placeholder:'Caption',style:'flex:1;min-width:160px',oninput:()=>{D.caption=cap.value}});
- const tray=stk.length?stk.map(s=>h('button',{class:'tb',type:'button','aria-label':'Add sticker '+(s.name||''),onclick:()=>{D.st.push({p:s.path,x:50,y:50,s:30,r:0});sel=D.st.length-1;draw()}},h('img',{src:pub('stickers',s.path),alt:''}))):h('span',{},'No stickers yet. The admin can upload some.');
- ov.append(h('div',{class:'ed'},h('h3',{},'Edit photo'),pol,h('div',{class:'row'},fl,fr,cap),h('p',{class:'m'},'Tap a sticker to add it. Drag it to move it. Tap it, then drag the round dot on its corner to resize, or use the sliders.'),h('div',{class:'row'},tray),ctl,
-  h('div',{class:'row'},h('button',{class:'b on',onclick:()=>{ov.remove();act(()=>SB.from('posts').update({filter:D.filter,frame:D.frame,caption:D.caption.trim(),stickers:D.st}).eq('id',p.id))}},'Done'),h('button',{class:'b',onclick:()=>ov.remove()},'Cancel'))));
+
+ const trayBox=h('div',{class:'row'}),note=h('p',{class:'m',role:'status'});
+ function drawTray(){
+  trayBox.replaceChildren(...(stk.length?stk.map(s=>h('span',{},h('button',{class:'tb',type:'button','aria-label':'Add sticker '+(s.name||''),onclick:()=>{D.st.push({p:s.path,x:50,y:50,s:30,r:0});sel=D.st.length-1;draw()}},h('img',{src:pub('stickers',s.path),alt:''})),ADM&&h('button',{class:'x','aria-label':'Remove sticker from library',onclick:async()=>{try{await SB.storage.from('stickers').remove([s.path]);const r=await SB.from('stickers').delete().eq('id',s.id);if(r.error)throw r.error;await reloadStk();drawTray()}catch(e){note.textContent=e.message}}},'×'))):[h('span',{},'No stickers yet.')]))}
+ drawTray();
+ let adm=null;
+ if(ADM){const sf=h('input',{type:'file',accept:'image/*',multiple:'','aria-label':'Sticker images'});
+  adm=h('div',{class:'row'},h('strong',{},'Admin:'),sf,h('button',{class:'b on',onclick:async()=>{const fs=[...sf.files];if(!fs.length){note.textContent='Pick one or more sticker images first.';return}
+   let n=0;
+   for(const f of fs){try{note.textContent='Uploading '+(n+1)+' of '+fs.length+'…';const b=await shrink(f,400,'image/png'),path=crypto.randomUUID()+'.png';const up=await SB.storage.from('stickers').upload(path,b,{contentType:'image/png'});if(up.error)throw up.error;const nm=f.name.replace(/\.[^.]+$/,'').replace(/^\d+[-_]/,'').replace(/[-_]+/g,' ');const r=await SB.from('stickers').insert({path,name:nm});if(r.error)throw r.error;n++}catch(e){note.textContent='Stopped after '+n+' stickers: '+(e.message||'error');await reloadStk();drawTray();return}}
+   sf.value='';await reloadStk();drawTray();note.textContent='Uploaded '+n+' stickers.'}},'Upload stickers'))}
+ ov.append(h('div',{class:'ed'},h('h3',{},opts&&opts.onDone?'Add stickers':'Edit photo'),pol,opts&&opts.onDone?null:h('div',{class:'row'},fl,fr,cap),h('p',{class:'m'},'Tap a sticker to add it. Drag it to move it. Tap it, then drag the round dot on its corner to resize, or use the sliders.'),trayBox,adm,note,ctl,
+  h('div',{class:'row'},h('button',{class:'b on',onclick:()=>{ov.remove();if(opts&&opts.onDone)opts.onDone(D);else act(()=>SB.from('posts').update({filter:D.filter,frame:D.frame,caption:D.caption.trim(),stickers:D.st}).eq('id',p.id))}},'Done'),h('button',{class:'b',onclick:()=>ov.remove()},'Cancel'))));
  document.body.append(ov)}
 function postCard(p){
  const own=p.author===U.id,liked=p.reactions.some(r=>r.user_id===U.id),d=new Date(p.created_at),z=n=>String(n).padStart(2,'0');
@@ -289,13 +301,9 @@ function app(){
  if(owner||ADM)out.push(h('div',{class:'row'},h('button',{class:'b'+(f.is_public?' on':''),onclick:()=>act(()=>SB.from('folders').update({is_public:!f.is_public,is_private:false}).eq('id',f.id))},'Guests can view: '+(f.is_public?'On':'Off')),h('button',{class:'b'+(f.is_private?' on':''),onclick:()=>act(()=>SB.from('folders').update({is_private:!f.is_private,is_public:false}).eq('id',f.id))},'Private: '+(f.is_private?'On':'Off')),h('span',{},'Guests can only look. Private folders are seen only by their members and the admin.')));
  if(owner||ADM){const iv=el('iv',()=>h('input',{placeholder:'Invite by username','aria-label':'Invite by username'}));
   out.push(h('div',{class:'row'},iv,h('button',{class:'b on',onclick:()=>act(async()=>{const n=iv.value.trim().toLowerCase().replace('@','');const r=await SB.from('profiles').select('id').eq('username',n).maybeSingle();if(!r.data)throw new Error('No friend with that username.');const rr=await SB.from('members').insert({folder_id:cur,user_id:r.data.id});if(!rr.error)iv.value='';return rr})},'Invite')))}
- if(isMem){const file=el('ph',()=>{const x=h('input',{type:'file',accept:'image/*','aria-label':'Photo'});x.onchange=updPV;return x}),cap=el('cap',()=>{const x=h('input',{placeholder:'Caption',maxlength:'140','aria-label':'Caption'});x.oninput=updPV;return x}),fl=el('fl',()=>{const x=h('select',{'aria-label':'Filter'},Object.keys(F).map(k=>opt(k,FN[k])));x.onchange=updPV;return x}),fr=el('fr',()=>{const x=h('select',{'aria-label':'Frame'},Object.entries(FR).map(([k,v])=>opt(k,v)));x.onchange=updPV;return x});
-  out.push(h('div',{class:'row'},file,cap,fl,fr,h('button',{class:'b on',onclick:()=>{if(!file.files[0])return say('Pick a photo first.');act(async()=>{const b=await shrink(file.files[0],1080,'image/jpeg',.8),path=cur+'/'+crypto.randomUUID()+'.jpg';const up=await SB.storage.from('photos').upload(path,b,{contentType:'image/jpeg'});if(up.error)return up;const rr=await SB.from('posts').insert({folder_id:cur,path,caption:cap.value.trim(),filter:fl.value,frame:fr.value});if(!rr.error){file.value='';cap.value='';updPV()}return rr})}},'+ Add photo')));out.push(PV)}
+ if(isMem){const file=el('ph',()=>{const x=h('input',{type:'file',accept:'image/*','aria-label':'Photo'});x.onchange=()=>{DST=[];updPV()};return x}),cap=el('cap',()=>{const x=h('input',{placeholder:'Caption',maxlength:'140','aria-label':'Caption'});x.oninput=updPV;return x}),fl=el('fl',()=>{const x=h('select',{'aria-label':'Filter'},Object.keys(F).map(k=>opt(k,FN[k])));x.onchange=updPV;return x}),fr=el('fr',()=>{const x=h('select',{'aria-label':'Frame'},Object.entries(FR).map(([k,v])=>opt(k,v)));x.onchange=updPV;return x});
+  out.push(h('div',{class:'row'},file,cap,fl,fr,h('button',{class:'b on',onclick:()=>{if(!file.files[0])return say('Pick a photo first.');act(async()=>{const b=await shrink(file.files[0],1080,'image/jpeg',.8),path=cur+'/'+crypto.randomUUID()+'.jpg';const up=await SB.storage.from('photos').upload(path,b,{contentType:'image/jpeg'});if(up.error)return up;const rr=await SB.from('posts').insert({folder_id:cur,path,caption:cap.value.trim(),filter:fl.value,frame:fr.value,stickers:DST});if(!rr.error){file.value='';cap.value='';DST=[];updPV()}return rr})}},'+ Add photo')));out.push(PVW)}
  else out.push(h('p',{class:'m'},'You can look, react and comment. Ask the folder’s creator to invite you to add photos.'));
- const tray=h('div',{class:'panel'},h('div',{class:'row'},h('strong',{},'Stickers:'),stk.length?stk.map(s=>h('span',{},h('button',{class:'tb'+(sel===s.path?' on':''),'aria-label':'Sticker '+(s.name||''),onclick:()=>{sel=s.path;render()}},h('img',{src:pub('stickers',s.path),alt:s.name||'Sticker'})),ADM&&h('button',{class:'x','aria-label':'Remove sticker',onclick:()=>act(async()=>{await SB.storage.from('stickers').remove([s.path]);return SB.from('stickers').delete().eq('id',s.id)})},'×'))):'none yet',h('span',{},'Tap Edit on your photo to use them.')));
- if(ADM){const sf=el('sf',()=>h('input',{type:'file',accept:'image/*','aria-label':'Sticker image'})),sn=el('sn',()=>h('input',{placeholder:'Sticker name','aria-label':'Sticker name'}));
-  tray.append(h('div',{class:'row'},h('strong',{},'Admin:'),sf,sn,h('button',{class:'b on',onclick:()=>{if(!sf.files[0])return say('Pick a sticker image first.');act(async()=>{const b=await shrink(sf.files[0],400,'image/png'),path=crypto.randomUUID()+'.png';const up=await SB.storage.from('stickers').upload(path,b,{contentType:'image/png'});if(up.error)return up;const rr=await SB.from('stickers').insert({path,name:sn.value.trim()});if(!rr.error){sf.value='';sn.value=''}return rr})}},'Upload sticker')))}
- out.push(tray);
  out.push(h('div',{class:'board'},posts.length?posts.map(p=>{try{return postCard(p)}catch(e){return h('div',{class:'m'},'Could not show a photo: '+e.message)}}):h('div',{class:'empty'},'No photos yet.')));
  return out}
 const dock=h('div',{id:'dock'}),dTitle=h('h3',{},'Mixtape'),dPlay=h('div',{class:'dp'}),dRow=h('div',{class:'dr'}),dAdd=h('div',{class:'row da'}),DK={};let NOW=null;
