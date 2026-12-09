@@ -106,13 +106,14 @@ body[data-theme=xmas] #fx span{color:#9DB4C0}body[data-theme=val] #fx span{color
 .f-floral{padding:24px 24px 12px;background-color:#FFFFF0;background-image:repeating-linear-gradient(0deg,rgba(140,36,51,.2) 0 8px,transparent 8px 16px),repeating-linear-gradient(90deg,rgba(140,36,51,.2) 0 8px,transparent 8px 16px)}
 .f-floral .ph{box-shadow:0 0 0 10px #FFFFF0}.f-floral .cap,.f-floral .by{color:#8C2433;background:#FFFFF0;margin:12px 6px 0}
 .f-floral:after{content:"✿";position:absolute;right:10px;bottom:4px;color:#8C2433;font-size:24px}
+.traybox{max-height:132px;overflow-y:auto;border:2px dashed var(--berry);border-radius:10px;padding:6px;background:var(--card);-webkit-overflow-scrolling:touch}
 </style>
 </head>
 <body>
 <header><h1>Memento</h1><div id="me"></div></header>
 <div id="ban" role="status"></div>
 <main id="app"></main>
-<p class="foot">Memento · v16</p>
+<p class="foot">Memento · v17</p>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script>
 const SB=supabase.createClient('https://nmfqsiekhqbxdqecwjrs.supabase.co','sb_publishable_ui7XTq7W9QJ8npHcjQqn1g_czhpJwyc');
@@ -254,7 +255,7 @@ function editor(p,opts){
  const fr=h('select',{'aria-label':'Frame',onchange:e=>{D.frame=e.target.value;pol.className='pol big f-'+D.frame}},Object.entries(FR).map(([k,v])=>opt(k,v,k===D.frame)));
  const cap=h('input',{value:D.caption,maxlength:'140','aria-label':'Caption',placeholder:'Caption',style:'flex:1;min-width:160px',oninput:()=>{D.caption=cap.value}});
 
- const trayBox=h('div',{class:'row'}),note=h('p',{class:'m',role:'status'});
+ const trayBox=h('div',{class:'row traybox',tabindex:'0','aria-label':'Sticker library, scroll for more'}),note=h('p',{class:'m',role:'status'});
  function drawTray(){
   trayBox.replaceChildren(...(stk.length?stk.map(s=>h('span',{},h('button',{class:'tb',type:'button','aria-label':'Add sticker '+(s.name||''),onclick:()=>{D.st.push({p:s.path,x:50,y:50,s:30,r:0});sel=D.st.length-1;draw()}},h('img',{src:pub('stickers',s.path),alt:''})),ADM&&h('button',{class:'x','aria-label':'Remove sticker from library',onclick:async()=>{try{await SB.storage.from('stickers').remove([s.path]);const r=await SB.from('stickers').delete().eq('id',s.id);if(r.error)throw r.error;await reloadStk();drawTray()}catch(e){note.textContent=e.message}}},'×'))):[h('span',{},'No stickers yet.')]))}
  drawTray();
