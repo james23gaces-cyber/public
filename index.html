@@ -169,13 +169,21 @@ html[data-skin="aero"][data-theme="dark"] .b.on,html[data-skin="aero"]:not([data
 .rtiles{display:flex;gap:8px;flex-wrap:wrap}
 .rtile{width:104px;border:2px solid var(--berry);border-radius:8px;background:var(--card);padding:3px;cursor:pointer;color:var(--ink);font-size:15px}
 .rtile img{width:100%;height:96px;object-fit:cover;display:block;border-radius:5px}
+.ytw{width:200px;max-width:100%;height:0;overflow:hidden;margin:0 auto}
+.ytw.on{height:200px;margin:6px auto}
+.ytw iframe,#ytp{width:200px;height:200px;border:0;border-radius:10px;display:block}
+.spb iframe{width:100%;max-width:520px;display:block;border:0;border-radius:10px;margin:6px auto}
+.cropcv{max-width:100%;touch-action:none;background:#222;border-radius:6px;display:block;margin:8px auto;cursor:crosshair}
+.filmcv{max-width:100%;touch-action:none;border-radius:8px;display:block;margin:6px auto;background:#0b0b0c;cursor:grab}
+.filmcv.v{max-height:62vh;width:auto}
+.ed input[type=range]{width:100%;padding:0;min-height:30px}
 </style>
 </head>
 <body>
 <header><h1>Memento</h1><div id="me"></div></header>
 <div id="ban" role="status"></div>
 <main id="app"></main>
-<p class="foot">Memento · v21</p>
+<p class="foot">Memento · v22</p>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script>
 const SB=supabase.createClient('https://nmfqsiekhqbxdqecwjrs.supabase.co','sb_publishable_ui7XTq7W9QJ8npHcjQqn1g_czhpJwyc');
@@ -257,7 +265,7 @@ const loadImg=u=>new Promise((ok,no)=>{const i=new Image();i.crossOrigin='anonym
 const MX={sepia:a=>{const b=1-a;return [.393+.607*b,.769-.769*b,.189-.189*b,.349-.349*b,.686+.314*b,.168-.168*b,.272-.272*b,.534-.534*b,.131+.869*b]},
  sat:v=>[.213+.787*v,.715-.715*v,.072-.072*v,.213-.213*v,.715+.285*v,.072-.072*v,.213-.213*v,.715-.715*v,.072+.928*v],
  gray:a=>{const b=1-a;return [.2126+.7874*b,.7152-.7152*b,.0722-.0722*b,.2126-.2126*b,.7152+.2848*b,.0722-.0722*b,.2126-.2126*b,.7152-.7152*b,.0722+.9278*b]}};
-const FXS={n:[],w:[['sepia',.35],['sat',1.3],['con',1.05]],f:[['con',.85],['bri',1.1],['sat',.7]],b:[['gray',1],['con',1.05]],d:[['bri',1.1],['con',.9],['sat',1.2]],v:[['sepia',.7],['con',.95]]};
+const FXS={film:[['sepia',.22],['sat',.85],['con',.95],['bri',1.04]],n:[],w:[['sepia',.35],['sat',1.3],['con',1.05]],f:[['con',.85],['bri',1.1],['sat',.7]],b:[['gray',1],['con',1.05]],d:[['bri',1.1],['con',.9],['sat',1.2]],v:[['sepia',.7],['con',.95]]};
 function filt(c,w,hh,k){
  const im=c.getImageData(0,0,w,hh),d=im.data;
  for(const [op,a] of FXS[k]||[]){
@@ -343,6 +351,42 @@ function viewer(p){
  ov.append(h('div',{class:'vw'},h('div',{class:'pol big '+fcls(p.frame||'none')},cardHead(p.frame||'none',phBox(p,false,true),p.caption||'','@'+(PM[p.author]||'friend'))),h('div',{class:'row'},h('button',{class:'b on',onclick:()=>savePop(p)},'Save'),h('button',{class:'b',onclick:()=>ov.remove()},'Close'))));
  document.body.append(ov)}
 async function reloadStk(){const r=await SB.from('stickers').select('*').order('created_at');if(!r.error)stk=r.data||[]}
+function cropResize(b,corner,pt,ratio,cw,ch){
+ const fx=corner==='tl'||corner==='bl'?b.x+b.w:b.x,fy=corner==='tl'||corner==='tr'?b.y+b.h:b.y;
+ const dx=pt.x-fx,dy=pt.y-fy,sx=dx<0?-1:1,sy=dy<0?-1:1;
+ let w=Math.min(Math.abs(dx),sx<0?fx:cw-fx),hh=Math.min(Math.abs(dy),sy<0?fy:ch-fy);
+ if(ratio){if(hh<1)hh=1;if(w/hh>ratio)w=hh*ratio;else hh=w/ratio}
+ w=Math.max(30,w);hh=Math.max(30,ratio?w/ratio:hh);
+ if(ratio&&hh>(sy<0?fy:ch-fy)){hh=sy<0?fy:ch-fy;w=hh*ratio}
+ return {x:sx<0?fx-w:fx,y:sy<0?fy-hh:fy,w,h:hh}}
+function cropFit(ratio,cw,ch){let w=cw,hh=ch;if(ratio){if(cw/ch>ratio){hh=ch;w=ch*ratio}else{w=cw;hh=cw/ratio}}return {x:(cw-w)/2,y:(ch-hh)/2,w,h:hh}}
+function cropPop(file,done){
+ const cv=h('canvas',{class:'cropcv'}),x=cv.getContext('2d'),note=h('p',{class:'m',role:'status'});
+ let im=null,rc=null,rot=0,k=1,b={x:0,y:0,w:0,h:0},ratio=null,drag=null;const url=URL.createObjectURL(file);
+ const rbtns=[['Free',null],['Square',1],['4:5',4/5],['9:16',9/16]].map(([l,r])=>{const el=h('button',{class:'b'+(r===null?' on':''),type:'button',onclick:()=>{ratio=r;rbtns.forEach(z=>z.classList.remove('on'));el.classList.add('on');b=cropFit(ratio,cv.width,cv.height);paint()}},l);return el});
+ function prep(){const sc=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),w=im.naturalWidth*sc,hh=im.naturalHeight*sc,sw=rot%180!==0;
+  rc=document.createElement('canvas');rc.width=Math.round(sw?hh:w);rc.height=Math.round(sw?w:hh);
+  const r=rc.getContext('2d');r.translate(rc.width/2,rc.height/2);r.rotate(rot*Math.PI/180);r.drawImage(im,-w/2,-hh/2,w,hh);
+  k=Math.min(340/rc.width,340/rc.height);cv.width=Math.max(60,Math.round(rc.width*k));cv.height=Math.max(60,Math.round(rc.height*k));b=cropFit(ratio,cv.width,cv.height);paint()}
+ function paint(){x.clearRect(0,0,cv.width,cv.height);x.drawImage(rc,0,0,cv.width,cv.height);
+  x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,0,cv.width,b.y);x.fillRect(0,b.y+b.h,cv.width,cv.height-b.y-b.h);x.fillRect(0,b.y,b.x,b.h);x.fillRect(b.x+b.w,b.y,cv.width-b.x-b.w,b.h);
+  x.strokeStyle='#fff';x.lineWidth=2;x.strokeRect(b.x,b.y,b.w,b.h);x.lineWidth=1;x.globalAlpha=.5;x.beginPath();for(let i=1;i<3;i++){x.moveTo(b.x+b.w*i/3,b.y);x.lineTo(b.x+b.w*i/3,b.y+b.h);x.moveTo(b.x,b.y+b.h*i/3);x.lineTo(b.x+b.w,b.y+b.h*i/3)}x.stroke();x.globalAlpha=1;
+  x.fillStyle='#fff';[[b.x,b.y],[b.x+b.w,b.y],[b.x,b.y+b.h],[b.x+b.w,b.y+b.h]].forEach(([cx,cy])=>x.fillRect(cx-8,cy-8,16,16))}
+ const pt=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}};
+ const hit=p=>{for(const [n,cx,cy] of [['tl',b.x,b.y],['tr',b.x+b.w,b.y],['bl',b.x,b.y+b.h],['br',b.x+b.w,b.y+b.h]])if(Math.abs(p.x-cx)<24&&Math.abs(p.y-cy)<24)return n;return p.x>b.x&&p.x<b.x+b.w&&p.y>b.y&&p.y<b.y+b.h?'move':null};
+ cv.onpointerdown=e=>{const p=pt(e),m=hit(p);if(!m)return;e.preventDefault();cv.setPointerCapture(e.pointerId);drag={m,p,b:{...b}}};
+ cv.onpointermove=e=>{if(!drag)return;const p=pt(e);
+  if(drag.m==='move'){b.x=Math.min(cv.width-b.w,Math.max(0,drag.b.x+p.x-drag.p.x));b.y=Math.min(cv.height-b.h,Math.max(0,drag.b.y+p.y-drag.p.y))}
+  else b=cropResize(drag.b,drag.m,p,ratio,cv.width,cv.height);
+  paint()};
+ cv.onpointerup=()=>{drag=null};
+ const close=()=>{URL.revokeObjectURL(url);m.close()};
+ const m=modal('Rotate and crop',[h('p',{class:'hint'},'Drag the box to move it, and drag a corner to resize. Cropping is permanent once you post.'),
+  h('div',{class:'row'},h('button',{class:'b',type:'button',onclick:()=>{rot=(rot+270)%360;prep()}},'↺ Rotate left'),h('button',{class:'b',type:'button',onclick:()=>{rot=(rot+90)%360;prep()}},'Rotate right ↻')),
+  h('div',{class:'row'},h('span',{},'Shape'),rbtns),cv,note,
+  h('div',{class:'row'},h('button',{class:'b on',onclick:()=>{if(!rc)return;const ow=Math.max(1,Math.round(b.w/k)),oh=Math.max(1,Math.round(b.h/k)),oc=document.createElement('canvas');oc.width=ow;oc.height=oh;oc.getContext('2d').drawImage(rc,b.x/k,b.y/k,ow,oh,0,0,ow,oh);
+   oc.toBlob(bl=>{if(!bl){note.textContent='Could not crop that photo.';return}close();done(new File([bl],'photo.jpg',{type:'image/jpeg'}))},'image/jpeg',.92)}},'Apply'),h('button',{class:'b',onclick:close},'Cancel'))]);
+ im=new Image();im.onload=prep;im.onerror=()=>{note.textContent='That photo couldn’t be opened for cropping.'};im.src=url}
 function editor(p,opts){
  const D={filter:p.filter||'n',frame:p.frame||'none',caption:p.caption||'',st:JSON.parse(JSON.stringify(p.stickers||[]))};
  let sel=-1,file=null,tmpUrl=null;
@@ -385,11 +429,12 @@ function editor(p,opts){
  const close=()=>{if(tmpUrl)URL.revokeObjectURL(tmpUrl);ov.remove()};
  let fileRow=null;
  if(opts&&opts.create){const fi=h('input',{type:'file',accept:'image/*','aria-label':'Choose a photo'});
-  const onPick=()=>{const f=fi.files[0];if(!f)return;file=f;if(tmpUrl)URL.revokeObjectURL(tmpUrl);tmpUrl=URL.createObjectURL(f);
-   img.onerror=()=>{note.textContent='That photo couldn’t be opened. Try a JPG or PNG (iPhone HEIC photos may not work).';pol.style.display='none';file=null};img.onload=()=>{note.textContent=''};
+  const cropBtn=h('button',{class:'b',type:'button',style:'display:none',onclick:()=>{if(!file)return;cropPop(file,nf=>{file=nf;if(tmpUrl)URL.revokeObjectURL(tmpUrl);tmpUrl=URL.createObjectURL(nf);const had=D.st.length;D.st=[];sel=-1;img.src=tmpUrl;draw();setTimeout(()=>{note.textContent=had?'Cropped. Your stickers were cleared, so add them again.':'Cropped.'},200)})}},'Rotate / crop');
+  const onPick=()=>{const f=fi.files[0];if(!f)return;file=f;cropBtn.style.display='';if(tmpUrl)URL.revokeObjectURL(tmpUrl);tmpUrl=URL.createObjectURL(f);
+   img.onerror=()=>{note.textContent='That photo couldn’t be opened. Try a JPG or PNG (iPhone HEIC photos may not work).';pol.style.display='none';file=null;cropBtn.style.display='none'};img.onload=()=>{note.textContent=''};
    img.src=tmpUrl;D.st=[];sel=-1;pol.style.display='';draw()};
   fi.onchange=onPick;fi.addEventListener('input',onPick);
-  fileRow=h('div',{class:'row'},h('strong',{},'Choose a photo'),fi)}
+  fileRow=h('div',{class:'row'},h('strong',{},'Choose a photo'),fi,cropBtn)}
  const postBtn=h('button',{class:'b on'},opts&&opts.create?'Post':'Done');
  postBtn.onclick=opts&&opts.create?async()=>{
   if(!file){note.textContent='Choose a photo first.';return}
@@ -470,7 +515,7 @@ function settingsPop(){
 const TOUR=[['Folders keep photos apart','Memento keeps your photos in folders, so each group of friends stays separate. “Home” shows the newest photos from every folder you can see. Tap a folder tab to open one, or “+ New folder” to start your own.'],
 ['Add a photo','Tap “+ Add photo”, choose a picture, then try filters and frames and add stickers. Check the preview, write a caption, and press Post.'],
 ['React and comment','Tap a reaction under a photo, or leave a note. You can put a sticker on a comment too, tag friends with @username, and delete your own comments with the ✕. The Notifications button shows comments, tags and invites.'],
-['Mixtape and saving','Add songs to the mixtape bar at the bottom of the page. Tap “Save” on a photo to download it for Instagram, with or without the filter, stickers and frame.']];
+['Mixtape and saving','Add songs to the mixtape bar at the bottom of the page. YouTube songs play one after another, and Shuffle mixes them. Tap “Save” on a photo to download it for Instagram, with or without the filter, stickers and frame.']];
 function showTour(){
  let i=0;const body=h('div',{}),m=modal('Welcome to Memento',[body]);
  const done=()=>{try{localStorage.setItem('memento_tour','1')}catch(e){}m.close()};
@@ -522,6 +567,92 @@ async function notifPop(){
    h('div',{class:'row'},h('button',{class:'b on',onclick:()=>m.close()},'Close'))])}
  draw();
  try{await SB.from('user_state').upsert({user_id:U.id,seen_at:new Date().toISOString()},{onConflict:'user_id'});NT.unseen=0;updBell()}catch(e){}}
+const MON3=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+let GRAIN=null;
+function grainTile(){if(GRAIN)return GRAIN;const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),d=g.createImageData(128,128);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}g.putImageData(d,0,0);return GRAIN=c}
+function filmGeom(W,H,v){const A=Math.round(v?W*.78:H*.7),pad=Math.round(A*.13),inner=A-2*pad,fw=v?inner:Math.round(inner*.75),fh=v?Math.round(inner*.75):inner,gap=Math.round(A*.06);
+ return {A,pad,fw,fh,gap,pitch:(v?fh:fw)+gap,view:v?H:W,sx:v?Math.round((W-A)/2):0,sy:v?0:Math.round((H-A)/2)}}
+function filmFrameAt(W,H,v,off,n,px,py){const g=filmGeom(W,H,v),ax=v?py:px,cr=v?px:py,c0=v?g.sx+g.pad:g.sy+g.pad,c1=c0+(v?g.fw:g.fh);
+ if(cr<c0||cr>c1)return -1;const i=Math.floor((ax+off)/g.pitch),pos=i*g.pitch-off+g.gap/2;if(i<0||i>=n)return -1;return ax>=pos&&ax<=pos+(v?g.fh:g.fw)?i:-1}
+function mkFilm(items){
+ const cache=new Map(),ld=new Set();
+ function getFrame(i,fw,fh){const c=cache.get(i);if(c&&c.w===fw&&c.h===fh)return c.c;if(ld.has(i))return null;ld.add(i);
+  const p=items[i],im=new Image();im.crossOrigin='anonymous';
+  im.onload=()=>{try{const cc=document.createElement('canvas');cc.width=fw;cc.height=fh;const g=cc.getContext('2d'),s=Math.max(fw/im.naturalWidth,fh/im.naturalHeight),sw=fw/s,sh=fh/s;g.drawImage(im,(im.naturalWidth-sw)/2,(im.naturalHeight-sh)/2,sw,sh,0,0,fw,fh);filt(g,fw,fh,'film');cache.set(i,{c:cc,w:fw,h:fh})}catch(e){}ld.delete(i)};
+  im.onerror=()=>{ld.delete(i);cache.set(i,{c:null,w:fw,h:fh})};im.src=pub('photos',p.thumb||p.path);return null}
+ function draw(x,W,H,v,off){
+  const g=filmGeom(W,H,v);x.fillStyle='#0b0b0c';x.fillRect(0,0,W,H);
+  const sx=g.sx,sy=g.sy,sw=v?g.A:W,sh=v?H:g.A;x.fillStyle='#17120f';x.fillRect(sx,sy,sw,sh);
+  const sp=Math.round(g.A*.16),hw=Math.round(g.A*.065),hh=Math.round(g.A*.045);x.fillStyle='#EFE6CF';
+  const o=((off%sp)+sp)%sp;
+  for(let k=-1;k<=Math.ceil(g.view/sp)+1;k++){const a=k*sp-o;
+   if(v){x.fillRect(sx+g.pad*.5-hh/2,a,hh,hw);x.fillRect(sx+g.A-g.pad*.5-hh/2,a,hh,hw)}else{x.fillRect(a,sy+g.pad*.5-hh/2,hw,hh);x.fillRect(a,sy+g.A-g.pad*.5-hh/2,hw,hh)}}
+  const lo=Math.max(0,Math.floor(off/g.pitch)-1),hi=Math.min(items.length-1,Math.ceil((off+g.view)/g.pitch)+1);
+  for(let i=lo;i<=hi;i++){const fx=v?sx+g.pad:i*g.pitch-off+g.gap/2,fy=v?i*g.pitch-off+g.gap/2:sy+g.pad,fr=getFrame(i,g.fw,g.fh);
+   if(fr)x.drawImage(fr,fx,fy);else{x.fillStyle='#2a2420';x.fillRect(fx,fy,g.fw,g.fh)}
+   const fs=Math.max(10,Math.round(g.fh*.075));x.font='700 '+fs+'px "Courier New",monospace';x.textBaseline='top';
+   const mo=new Date(items[i].created_at).getMonth(),first=i===0||mo!==new Date(items[i-1].created_at).getMonth();
+   x.fillStyle='rgba(0,0,0,.55)';const t1=String(i+1);x.fillRect(fx+4,fy+g.fh-fs-8,x.measureText(t1).width+8,fs+4);x.fillStyle='#F4B63E';x.fillText(t1,fx+8,fy+g.fh-fs-6);
+   if(first){const t2=MON3[mo];x.fillStyle='rgba(0,0,0,.55)';x.fillRect(fx+4,fy+4,x.measureText(t2).width+8,fs+4);x.fillStyle='#F4B63E';x.fillText(t2,fx+8,fy+6)}}
+  x.save();x.globalAlpha=.10;x.globalCompositeOperation='overlay';x.fillStyle=x.createPattern(grainTile(),'repeat');x.fillRect(sx,sy,sw,sh);x.restore();
+  if(cache.size>48){for(const key of [...cache.keys()])if(key<lo-10||key>hi+10)cache.delete(key)}}
+ return {draw,geom:filmGeom}}
+function filmPop(ps,yr,name){
+ const items=[...ps].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+ let v=false,spp=1,playing=true,off=0,last=0,drag=null;
+ const cv=h('canvas',{class:'filmcv'}),x=cv.getContext('2d'),F=mkFilm(items),info=h('p',{class:'hint'}),prog=h('input',{type:'range',min:'0',max:'1000',value:'0','aria-label':'Position in the film'});
+ const playBtn=h('button',{class:'b on',type:'button',onclick:()=>{if(playing){playing=false}else{if(off>=lim().max-1)off=lim().min;playing=true}upd()}},'Pause');
+ const size=()=>{cv.width=v?360:640;cv.height=v?640:360;cv.classList.toggle('v',v)};
+ const lim=()=>{const g=filmGeom(cv.width,cv.height,v),mn=-g.view*.45;return {min:mn,max:Math.max(mn,items.length*g.pitch-g.view*.55),g}};
+ const upd=()=>{playBtn.textContent=playing?'Pause':(off>=lim().max-1?'Replay':'Play')};
+ const spSel=h('select',{'aria-label':'Seconds per photo',onchange:e=>{spp=+e.target.value}},[['0.5','0.5 sec'],['1','1 sec'],['2','2 sec'],['3','3 sec']].map(([a,b],i)=>opt(a,b,a==='1')));
+ const bH=h('button',{class:'b on',type:'button',onclick:()=>{v=false;size();bH.className='b on';bV.className='b'}},'Sideways'),bV=h('button',{class:'b',type:'button',onclick:()=>{v=true;size();bV.className='b on';bH.className='b'}},'Vertical');
+ prog.oninput=()=>{const L=lim();off=L.min+(L.max-L.min)*prog.value/1000;playing=false;upd()};
+ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,off,was:playing,moved:false};playing=false};
+ cv.onpointermove=e=>{if(!drag)return;const r=cv.getBoundingClientRect(),dx=(e.clientX-drag.x)*cv.width/r.width,dy=(e.clientY-drag.y)*cv.height/r.height;if(Math.abs(dx)+Math.abs(dy)>6)drag.moved=true;const L=lim();off=Math.min(L.max,Math.max(L.min,drag.off-(v?dy:dx)))};
+ cv.onpointerup=e=>{if(!drag)return;const d=drag;drag=null;
+  if(!d.moved){const r=cv.getBoundingClientRect(),i=filmFrameAt(cv.width,cv.height,v,off,items.length,(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height);playing=d.was;if(i>=0)viewer({...items[i],comments:[]})}else playing=d.was;upd()};
+ const m=modal('Film strip · '+yr,[h('p',{class:'hint'},name+' · '+items.length+(items.length===1?' photo':' photos')+'. Drag the film to scrub, or tap a frame to open it.'),cv,
+  h('div',{class:'row'},playBtn,h('span',{},'Speed'),spSel),h('div',{class:'row'},bH,bV),prog,info,
+  h('div',{class:'row'},h('button',{class:'b on',onclick:()=>saveFilmPop(items,yr,name,v,spp)},'Save as video'),h('button',{class:'b',onclick:()=>m.close()},'Close'))]);
+ size();
+ function tick(ts){if(!document.body.contains(m.ov))return;const dt=last?Math.min(.1,(ts-last)/1000):0;last=ts;const L=lim();
+  if(playing&&!drag){off+=L.g.pitch/spp*dt;if(off>=L.max){off=L.max;playing=false;upd()}}
+  F.draw(x,cv.width,cv.height,v,off);
+  const ci=Math.min(items.length-1,Math.max(0,Math.floor((off+L.g.view/2)/L.g.pitch))),it=items[ci];
+  if(it){const d=new Date(it.created_at);info.textContent='Frame '+(ci+1)+' of '+items.length+' · '+MON3[d.getMonth()]+' '+d.getDate()}
+  if(!drag)prog.value=String(Math.round(1000*(off-L.min)/Math.max(1,L.max-L.min)));
+  requestAnimationFrame(tick)}
+ off=lim().min;requestAnimationFrame(tick)}
+function saveFilmPop(items,yr,name,v0,spp0){
+ let v=v0,spp=spp0,rec=null,cancel=false;
+ const note=h('p',{class:'m',role:'status'}),bar=h('progress',{max:'1',value:'0',style:'width:100%;display:none'}),out=h('div',{});
+ const bV=h('button',{class:'b'+(v?' on':''),type:'button',onclick:()=>{v=true;bV.className='b on';bH.className='b'}},'Vertical (9:16)'),bH=h('button',{class:'b'+(v?'':' on'),type:'button',onclick:()=>{v=false;bH.className='b on';bV.className='b'}},'Sideways (16:9)');
+ const sp=h('select',{'aria-label':'Seconds per photo',onchange:e=>{spp=+e.target.value}},[['0.5','0.5 sec'],['1','1 sec'],['2','2 sec'],['3','3 sec']].map(([a,b])=>opt(a,b,+a===spp)));
+ const go=h('button',{class:'b on',onclick:()=>start()},'Start recording');
+ const sec=()=>items.length*spp+4;
+ const m=modal('Save as video',[h('p',{class:'hint'},'The video plays the film strip and records it as it goes, so it takes as long as it runs, and this page has to stay open and in front. There’s no music, so add a song in Instagram. The file type depends on your device.'),
+  h('div',{class:'row'},bV,bH),h('div',{class:'row'},h('span',{},'Time per photo'),sp),note,bar,out,h('div',{class:'row'},go,h('button',{class:'b',onclick:()=>{cancel=true;try{if(rec&&rec.state!=='inactive')rec.stop()}catch(e){}m.close()}},'Close'))]);
+ async function start(){
+  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){note.textContent='This browser can’t record video. Try Chrome on a computer or Android phone.';return}
+  const mts=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'],mt=mts.find(t=>MediaRecorder.isTypeSupported(t));
+  if(!mt){note.textContent='This browser can’t record video in a format I can use.';return}
+  go.disabled=true;out.replaceChildren();note.textContent='Recording… keep this page open. About '+Math.ceil(sec())+' seconds.';bar.style.display='';bar.value=0;
+  const W=v?720:1280,H=v?1280:720,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),F=mkFilm(items),g=filmGeom(W,H,v);
+  try{await document.fonts.load('56px "Pinyon Script"')}catch(e){}
+  const chunks=[];rec=new MediaRecorder(cv.captureStream(30),{mimeType:mt,videoBitsPerSecond:4000000});
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  rec.onstop=()=>{go.disabled=false;bar.style.display='none';if(cancel)return;const ext=mt.includes('mp4')?'mp4':'webm',blob=new Blob(chunks,{type:mt.split(';')[0]}),url=URL.createObjectURL(blob);
+   note.textContent='Done! Preview it below, then save it.';
+   out.replaceChildren(h('video',{src:url,controls:'',playsinline:'',style:'width:100%;max-height:50vh;background:#000;border-radius:8px'}),h('div',{class:'row'},h('button',{class:'b on',onclick:()=>{const a=h('a',{href:url,download:'memento-'+yr+'-film.'+ext});document.body.append(a);a.click();a.remove()}},'Save video (.'+ext+')')))};
+  const intro=2,s0=-g.view*.45,e0=Math.max(s0,items.length*g.pitch-g.view*.55),speed=g.pitch/spp,run=(e0-s0)/speed,hold=1,total=intro+run+hold;let t0=null;
+  rec.start(500);
+  const loop=ts=>{if(cancel){return}if(t0==null)t0=ts;const t=(ts-t0)/1000;
+   const off=t<intro?s0:s0+speed*Math.min(t-intro,run);F.draw(x,W,H,v,off);
+   if(t<intro){x.fillStyle='rgba(0,0,0,.62)';x.fillRect(0,0,W,H);x.fillStyle='#F4EDE0';x.textAlign='center';x.textBaseline='middle';x.font='56px "Pinyon Script",cursive';x.fillText('Best of '+yr,W/2,H/2-30);x.font='600 30px "Courier New",monospace';x.fillText(name,W/2,H/2+34);x.font='24px "Courier New",monospace';x.fillText('Memento',W/2,H/2+80);x.textAlign='left'}
+   bar.value=Math.min(1,t/total);
+   if(t>=total){rec.stop();return}requestAnimationFrame(loop)};
+  requestAnimationFrame(loop)}}
 async function recapPop(){
  const f=folders.find(x=>x.id===cur);if(!f)return;
  const now=new Date().getFullYear(),yrs=[now,now-1,now-2];let yr=now;
@@ -536,7 +667,7 @@ async function recapPop(){
   const tile=(p,n,em)=>h('button',{class:'rtile',type:'button','aria-label':'Open photo',onclick:()=>viewer({...p,comments:[]})},h('img',{src:pub('photos',p.thumb||p.path),alt:p.caption||'Photo',loading:'lazy'}),h('span',{},em+' '+n));
   const loved=[...ps].sort((a,b)=>b.reactions.length-a.reactions.length||b.comments.length-a.comments.length).filter(p=>p.reactions.length).slice(0,6);
   const talked=[...ps].sort((a,b)=>b.comments.length-a.comments.length).filter(p=>p.comments.length).slice(0,6);
-  fill(body,[h('div',{class:'row'},h('strong',{},'Best of'),ys,h('span',{},f.name)),
+  fill(body,[h('div',{class:'row'},h('strong',{},'Best of'),ys,h('span',{},f.name),ps.length?h('button',{class:'b on',onclick:()=>filmPop(ps,yr,f.name)},'▶ Film strip'):null),
    ps.length?[h('p',{},ps.length+(ps.length===1?' photo':' photos')+' · '+cmN+(cmN===1?' comment':' comments')+' · '+rxN+(rxN===1?' reaction':' reactions')),
     kinds.length?h('p',{},kinds.map(([em,n])=>em+' '+n).join('   ')):null,
     loved.length?[h('h4',{},'Most loved'),h('div',{class:'rtiles'},loved.map(p=>tile(p,p.reactions.length,'❤️')))]:null,
@@ -594,25 +725,54 @@ function app(){
  out.push(h('div',{class:'board'},posts.length?posts.map(p=>{try{return postCard(p)}catch(e){return h('div',{class:'m'},'Could not show a photo: '+e.message)}}):h('div',{class:'empty'},noPhotosMsg())));
  if(HAS_MORE)out.push(moreRow(()=>{PG+=20}));
  return out}
-const dock=h('div',{id:'dock'}),dTitle=h('h3',{},'Mixtape'),dPlay=h('div',{class:'dp'}),dRow=h('div',{class:'dr'}),dAdd=h('div',{class:'row da'}),DK={};let NOW=null;
+function ytParse(u){try{const x=new URL(u),H=x.hostname.replace(/^www\.|^m\./,'');
+ if(H==='youtu.be'){const v=x.pathname.split('/')[1];return v?{v}:null}
+ if(H==='youtube.com'||H==='music.youtube.com'){const v=x.searchParams.get('v'),l=x.searchParams.get('list');if(v)return {v};if(l)return {l}}}catch(e){}return null}
+const dock=h('div',{id:'dock'}),dTitle=h('h3',{},'Mixtape'),dPlay=h('div',{class:'dp'}),dRow=h('div',{class:'dr'}),dAdd=h('div',{class:'row da'}),DK={};
+const ytWrap=h('div',{class:'ytw'},h('div',{id:'ytp'})),spBox=h('div',{class:'spb'}),dNote=h('p',{class:'hint',role:'status',style:'color:#FFFFF0;margin:2px 0'}),shufBtn=h('button',{class:'b',type:'button',onclick:()=>shuffle()},'Shuffle');
+let NOW=null,YTP=null,YTR=false,ORDER=[],OIDX=0,pendingYT=null;
+dPlay.append(ytWrap,spBox);
 const ti=el('ti',()=>h('input',{placeholder:'Paste a Spotify or YouTube link','aria-label':'Music link'}));
 dAdd.append(ti,h('button',{class:'b on',onclick:()=>{const u=ti.value.trim();if(!emb(u))return say('Paste a Spotify or YouTube song, album or playlist link.');act(async()=>{const r=await SB.from('tracks').insert({folder_id:cur,url:u});if(!r.error)ti.value='';return r})}},'Add'));
-dock.append(h('div',{class:'dh'},dTitle,h('button',{class:'b',onclick:e=>{dock.classList.toggle('min');const m=dock.classList.contains('min');e.target.textContent=m?'Show':'Hide';document.body.classList.toggle('dockmin',m)}},'Hide')),dPlay,dRow,dAdd);
+dock.append(h('div',{class:'dh'},dTitle,shufBtn,h('button',{class:'b',onclick:e=>{dock.classList.toggle('min');const m=dock.classList.contains('min');e.target.textContent=m?'Show':'Hide';document.body.classList.toggle('dockmin',m)}},'Hide')),dPlay,dNote,dRow,dAdd);
 document.body.append(dock);
+function loadYTApi(){if(window.YT&&window.YT.Player){mkYTP();return}if(document.getElementById('ytapi'))return;
+ const sc=document.createElement('script');sc.id='ytapi';sc.src='https://www.youtube.com/iframe_api';window.onYouTubeIframeAPIReady=mkYTP;document.head.append(sc)}
+function mkYTP(){if(YTP||!(window.YT&&YT.Player))return;
+ YTP=new YT.Player('ytp',{width:'200',height:'200',playerVars:{playsinline:1,rel:0,modestbranding:1},events:{
+  onReady:()=>{YTR=true;if(pendingYT){const p=pendingYT;pendingYT=null;playYT(p)}},
+  onStateChange:e=>{if(e.data===0)nextAuto()},
+  onError:()=>{dNote.textContent='A song couldn’t be played (the owner may block embedding), so I skipped it.';setTimeout(nextAuto,700)}}})}
+function playYT(yt){ytWrap.classList.add('on');try{if(yt.v)YTP.loadVideoById(yt.v);else YTP.loadPlaylist({listType:'playlist',list:yt.l})}catch(e){}}
+function stopYT(){try{if(YTP&&YTR)YTP.stopVideo()}catch(e){}ytWrap.classList.remove('on')}
+function stopAll(){stopYT();spBox.replaceChildren();ORDER=[];OIDX=0;pendingYT=null}
+function nextAuto(){if(!NOW)return;OIDX++;const id=ORDER[OIDX];if(!id){NOW=null;ORDER=[];showNow();return}NOW=id;showNow()}
+function startPlay(id){const ids=tracks.filter(x=>ytParse(x.url)).map(x=>x.id),i=ids.indexOf(id);ORDER=i>=0?ids.slice(i):[id];OIDX=0;NOW=id;dNote.textContent='';showNow()}
+function shuffle(){const ids=tracks.filter(x=>ytParse(x.url)).map(x=>x.id);
+ if(!ids.length){dNote.textContent='Shuffle plays YouTube songs. Add a YouTube link first.';return}
+ for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+ ORDER=ids;OIDX=0;NOW=ids[0];dNote.textContent='Shuffling '+ids.length+(ids.length===1?' YouTube song.':' YouTube songs, each once.');showNow()}
 function showNow(){
- dPlay.replaceChildren();const t=tracks.find(x=>x.id===NOW);
- if(t){const e=emb(t.url);dPlay.append(e?h('iframe',{class:e.includes('youtube')?'yt':'',src:e,title:'Music player',height:e.includes('youtube')?'200':(/embed\/(track|episode)\//.test(e)?'80':'152'),allow:'encrypted-media; autoplay'}):h('a',{href:t.url,target:'_blank',rel:'noopener'},t.url))}
+ const t=tracks.find(x=>x.id===NOW);spBox.replaceChildren();
+ if(!t){NOW=null;stopAll()}
+ else{const yt=ytParse(t.url);
+  if(yt){spBox.style.display='none';
+   if(YTP&&YTR)playYT(yt);
+   else{pendingYT=yt;ytWrap.classList.add('on');loadYTApi();const id=t.id;
+    setTimeout(()=>{if(NOW===id&&pendingYT){pendingYT=null;ytWrap.classList.remove('on');spBox.style.display='';const e=emb(t.url);spBox.replaceChildren(e?h('iframe',{class:'yt',src:e,title:'Music player',height:'200',allow:'encrypted-media; autoplay'}):h('a',{href:t.url,target:'_blank',rel:'noopener'},t.url))}},4500)}}
+  else{stopYT();pendingYT=null;spBox.style.display='';const e=emb(t.url);spBox.append(e?h('iframe',{src:e,title:'Music player',height:/embed\/(track|episode)\//.test(e)?'80':'152',allow:'encrypted-media; autoplay'}):h('a',{href:t.url,target:'_blank',rel:'noopener'},t.url))}}
  Object.entries(DK).forEach(([id,c])=>{c.classList.toggle('on',id===NOW);c.querySelector('.pb').textContent=id===NOW?'Close':'▶ Play'})}
 function mkCas(id){
- const pb=h('button',{class:'b on pb',onclick:()=>{NOW=NOW===id?null:id;showNow()}},'▶ Play'),ej=h('button',{class:'b ej',onclick:()=>act(()=>SB.from('tracks').delete().eq('id',id))},'Eject');
+ const pb=h('button',{class:'b on pb',onclick:()=>{if(NOW===id){NOW=null;showNow()}else startPlay(id)}},'▶ Play'),ej=h('button',{class:'b ej',onclick:()=>act(()=>SB.from('tracks').delete().eq('id',id))},'Eject');
  return h('div',{class:'cas'},h('div',{class:'lab'}),h('div',{class:'reels','aria-hidden':'true'},h('i',{class:'reel'}),h('i',{class:'tape'}),h('i',{class:'reel'})),h('div',{class:'row'},pb,ej))}
 function updDock(){
  const f=U&&VIEW==='folder'&&folders.find(x=>x.id===cur);
- if(!f){dock.style.display='none';NOW=null;dPlay.replaceChildren();dRow.replaceChildren();for(const k of Object.keys(DK))delete DK[k];return}
+ if(!f){dock.style.display='none';NOW=null;stopAll();dRow.replaceChildren();for(const k of Object.keys(DK))delete DK[k];return}
  dock.style.display='block';
  const owner=f.creator===U.id,isMem=f.members.some(m=>m.user_id===U.id),ids=new Set(tracks.map(t=>t.id));
  for(const id of Object.keys(DK))if(!ids.has(id)){DK[id].remove();delete DK[id]}
- if(NOW&&!ids.has(NOW)){NOW=null;dPlay.replaceChildren()}
+ if(NOW&&!ids.has(NOW)){NOW=null;stopAll()}
+ if(tracks.some(t=>ytParse(t.url)))loadYTApi();
  tracks.forEach((t,i)=>{let c=DK[t.id];if(!c){c=DK[t.id]=mkCas(t.id);dRow.append(c)}
   c.querySelector('.lab').textContent='Track '+(i+1)+' · @'+(PM[t.added_by]||'friend');
   c.querySelector('.ej').style.display=(t.added_by===U.id||owner||ADM)?'':'none'});
