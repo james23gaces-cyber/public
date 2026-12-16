@@ -177,16 +177,20 @@ html[data-skin="aero"][data-theme="dark"] .b.on,html[data-skin="aero"]:not([data
 .filmcv{max-width:100%;touch-action:none;border-radius:8px;display:block;margin:6px auto;background:#0b0b0c;cursor:grab}
 .filmcv.v{max-height:62vh;width:auto}
 .ed input[type=range]{width:100%;padding:0;min-height:30px}
+.vbadge{position:absolute;left:5px;bottom:5px;background:rgba(0,0,0,.65);color:#fff;font-size:14px;font-weight:700;padding:0 8px;border-radius:10px;z-index:2}
+.vid{width:100%;max-height:60vh;background:#000;border-radius:8px;display:block}
 </style>
 </head>
 <body>
 <header><h1>Memento</h1><div id="me"></div></header>
 <div id="ban" role="status"></div>
 <main id="app"></main>
-<p class="foot">Memento · v22</p>
+<p class="foot">Memento · v23</p>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script>
 const SB=supabase.createClient('https://nmfqsiekhqbxdqecwjrs.supabase.co','sb_publishable_ui7XTq7W9QJ8npHcjQqn1g_czhpJwyc');
+const MEDIA_URL=''; memento-media.james23gaces.workers.dev'
+const R2ON=()=>/^https:\/\//.test(MEDIA_URL);
 const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x.startsWith('on'))e[x]=v;else if(x==='class')e.className=v;else e.setAttribute(x,v)}k.flat(2).forEach(c=>{if(c!=null&&c!==false)e.append(c)});return e};
 const F={n:'none',w:'sepia(.35) saturate(1.3) contrast(1.05)',f:'contrast(.85) brightness(1.1) saturate(.7)',b:'grayscale(1) contrast(1.05)',d:'brightness(1.1) contrast(.9) saturate(1.2) blur(.6px)',v:'sepia(.7) contrast(.95)'};
 const FN={n:'No filter',w:'Warm film',f:'Faded',b:'Black & white',d:'Dreamy',v:'Vintage'};
@@ -213,6 +217,29 @@ const EL={},el=(k,f)=>EL[k]||(EL[k]=f());
 const say=m=>{msg=m;render()};
 const tilt=id=>{let n=0;for(const c of id)n=(n*31+c.charCodeAt(0))%97;return (n%9)-4};
 const pub=(b,p)=>SB.storage.from(b).getPublicUrl(p).data.publicUrl;
+const SIGN={};
+async function tok(){try{const s=await SB.auth.getSession();return s.data.session?s.data.session.access_token:null}catch(e){return null}}
+async function mfetch(path,opts={}){const t=await tok(),hd={...(opts.headers||{})};if(t)hd.Authorization='Bearer '+t;return fetch(MEDIA_URL+path,{...opts,headers:hd})}
+async function signKeys(keys){
+ if(!R2ON())return;const now=Date.now()/1000;
+ keys=[...new Set(keys)].filter(k=>k&&(!SIGN[k]||SIGN[k].exp<now+600));
+ for(let i=0;i<keys.length;i+=30){const part=keys.slice(i,i+30);
+  try{const r=await mfetch('/sign',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({keys:part})});if(!r.ok)continue;const j=await r.json();Object.entries(j.urls||{}).forEach(([k,u])=>{SIGN[k]={url:u,exp:j.exp}})}catch(e){}}}
+const signPosts=list=>signKeys(list.filter(p=>p.store==='r2').flatMap(p=>p.kind==='video'?[p.thumb]:[p.thumb,p.path]));
+const purl=(p,full)=>{const k=full?p.path:(p.thumb||p.path);if(p.store==='r2'){const s=SIGN[k];return s?s.url:''}return pub('photos',k)};
+const fmtDur=s=>s?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'Video';
+function mediaUpload(blob,folder,kind,onp){return new Promise(async(res,rej)=>{
+ const t=await tok();if(!t)return rej(new Error('Please sign in again.'));
+ const x=new XMLHttpRequest();x.open('POST',MEDIA_URL+'/upload?folder='+encodeURIComponent(folder)+'&kind='+kind);
+ x.setRequestHeader('Authorization','Bearer '+t);x.setRequestHeader('Content-Type',blob.type||'application/octet-stream');
+ x.upload.onprogress=e=>{if(onp&&e.lengthComputable)onp(e.loaded/e.total)};
+ x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status>=200&&x.status<300&&j.key)res(j);else rej(new Error(j.error||('Upload failed ('+x.status+')')))};
+ x.onerror=()=>rej(new Error('Failed to fetch'));x.send(blob)})}
+async function delFiles(list){
+ const sb=[],r2=[];list.forEach(p=>{const ks=[p.path,p.thumb].filter(Boolean);(p.store==='r2'?r2:sb).push(...ks);(p.old_files||[]).forEach(k=>sb.push(k))});
+ try{if(sb.length)await SB.storage.from('photos').remove(sb)}catch(e){}
+ try{if(r2.length&&R2ON())await mfetch('/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({keys:r2})})}catch(e){}}
+async function saveVideo(p){try{await signKeys([p.path]);const r=await fetch(purl(p,true));if(!r.ok)throw new Error('x');const b=await r.blob(),ct=r.headers.get('Content-Type')||b.type||'',ext=ct.includes('webm')?'webm':ct.includes('quicktime')?'mov':'mp4',a=h('a',{href:URL.createObjectURL(b),download:'memento-video-'+p.id.slice(0,6)+'.'+ext});document.body.append(a);a.click();a.remove()}catch(e){say('Could not save the video. Please try again.')}}
 const opt=(v,t,s)=>h('option',s?{value:v,selected:''}:{value:v},t);
 function friendly(e){const m=(e&&e.message)||String(e||'');
  if(/duplicate key/i.test(m))return 'That was already added.';
@@ -234,10 +261,10 @@ async function loadFolders(){
  await loadPosts()}
 async function loadPosts(){posts=[];tracks=[];HAS_MORE=false;
  const cols='*,reactions(user_id,kind),comments(id,body,sticker,created_at,author)';
- if(VIEW==='home'){const r=await SB.from('posts').select(cols).order('created_at',{ascending:false}).limit(HPG+1);if(r.error)throw r.error;const rows=r.data||[];HAS_MORE=rows.length>HPG;posts=rows.slice(0,HPG);return}
+ if(VIEW==='home'){const r=await SB.from('posts').select(cols).order('created_at',{ascending:false}).limit(HPG+1);if(r.error)throw r.error;const rows=r.data||[];HAS_MORE=rows.length>HPG;posts=rows.slice(0,HPG);await signPosts(posts);return}
  if(!cur)return;
  const r=await SB.from('posts').select(cols).eq('folder_id',cur).order('created_at',{ascending:false}).limit(PG+1);if(r.error)throw r.error;
- const rows=r.data||[];HAS_MORE=rows.length>PG;posts=rows.slice(0,PG);
+ const rows=r.data||[];HAS_MORE=rows.length>PG;posts=rows.slice(0,PG);await signPosts(posts);
  const t=await SB.from('tracks').select('*').eq('folder_id',cur).order('created_at');if(t.error)throw t.error;tracks=t.data||[]}
 function shrink(file,max,type,q){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('Could not read that image')),type,q)};im.onerror=()=>no(new Error('Could not read that image'));im.src=u})}
 function emb(u){try{const x=new URL(u),H=x.hostname.replace(/^www\.|^m\./,'');
@@ -258,7 +285,7 @@ const stkEl=(s,ed)=>{const st='left:'+s.x+'%;top:'+s.y+'%;width:'+(s.s||30)+'%;t
  return h('div',{class:'stk',style:st},h('img',{src:pub('stickers',s.p),alt:'Sticker',draggable:'false'}),h('span',{class:'hd','aria-label':'Drag to resize'}))};
 function stamp(p){const d=new Date(p.created_at),z=n=>String(n).padStart(2,'0');return z(d.getMonth()+1)+'·'+z(d.getDate())+'·’'+String(d.getFullYear()).slice(2)}
 function phBox(p,open=true,full=false){
- const b=h('div',{class:'ph'},h('img',{src:pub('photos',full?p.path:(p.thumb||p.path)),alt:p.caption||'Photo',loading:'lazy',decoding:'async',style:'filter:'+(F[p.filter]||'none')}),h('span',{class:'ds'},stamp(p)),(p.stickers||[]).map(s=>stkEl(s)));
+ const b=h('div',{class:'ph'},h('img',{src:purl(p,full&&p.kind!=='video'),alt:p.caption||'Photo',loading:'lazy',decoding:'async',style:'filter:'+(F[p.filter]||'none')}),h('span',{class:'ds'},stamp(p)),p.kind==='video'?h('span',{class:'vbadge'},'▶ '+fmtDur(p.duration)):null,(p.stickers||[]).map(s=>stkEl(s)));
  if(open){b.tabIndex=0;b.setAttribute('role','button');b.setAttribute('aria-label','Open photo');b.onclick=()=>viewer(p);b.onkeydown=e=>{if(e.key==='Enter')viewer(p)}}
  return b}
 const loadImg=u=>new Promise((ok,no)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=()=>no(new Error('Could not load the image'));i.src=u});
@@ -279,7 +306,7 @@ async function makePngImg(p,size){
  try{
   const f=IMF[p.frame],[W,H]=size==='sq'?[1080,1080]:size==='st'?[1080,1920]:[1080,1350];
   await document.fonts.load('48px Caveat');
-  const [img,fim]=await Promise.all([loadImg(pub('photos',p.path)),loadImg(f.src)]);
+  await signKeys(p.store==='r2'?[p.path]:[]);const [img,fim]=await Promise.all([loadImg(purl(p,true)),loadImg(f.src)]);
   const sts=await Promise.all((p.stickers||[]).map(s=>loadImg(pub('stickers',s.p)).catch(()=>null)));
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
   x.fillStyle='#FAF3E3';x.fillRect(0,0,W,H);x.fillStyle='rgba(140,36,51,.08)';
@@ -308,7 +335,7 @@ async function makePng(p,size){
   const [W,H]=size==='sq'?[1080,1080]:size==='st'?[1080,1920]:[1080,1350];
   const fr=CF[p.frame]?p.frame:'none',C=CF[fr];
   await document.fonts.load('48px Caveat');await document.fonts.load('600 30px "Cormorant Garamond"');
-  const img=await loadImg(pub('photos',p.path));
+  await signKeys(p.store==='r2'?[p.path]:[]);const img=await loadImg(purl(p,true));
   const sts=await Promise.all((p.stickers||[]).map(s=>loadImg(pub('stickers',s.p)).catch(()=>null)));
   let cardW=W*.84,pad=cardW*(fr==='floral'?.09:.06),capH=cardW*.2,iw=cardW-2*pad,ih=iw*img.naturalHeight/img.naturalWidth,cardH=pad+ih+capH;
   if(cardH>H*.9){const k=H*.9/cardH;cardW*=k;pad*=k;capH*=k;iw*=k;ih*=k;cardH*=k}
@@ -346,8 +373,12 @@ async function makePng(p,size){
    x.save();x.translate(cx+X+w/2,cy+Y+hh/2);x.rotate(rot*Math.PI/180);x.drawImage(im,-w/2,-hh/2,w,hh);x.restore()}
   cv.toBlob(b=>{if(!b)return say('Could not make the image.');const a=h('a',{href:URL.createObjectURL(b),download:'memento-'+p.id.slice(0,6)+'.png'});document.body.append(a);a.click();a.remove()},'image/png');
  }catch(e){say('Could not save this photo: '+(e.message||'please try again'))}}
-function viewer(p){
+async function viewer(p){
+ if(p.store==='r2')await signKeys([p.path,p.thumb].filter(Boolean));
  const ov=h('div',{class:'ov view',onclick:e=>{if(e.target===ov)ov.remove()}});
+ if(p.kind==='video'){
+  ov.append(h('div',{class:'vw'},h('video',{class:'vid',src:purl(p,true),poster:purl(p,false),controls:'',playsinline:'',preload:'metadata'}),h('div',{class:'cap'},linkTags(p.caption||'')),h('div',{class:'by'},'@'+(PM[p.author]||'friend')),h('div',{class:'row'},h('button',{class:'b on',onclick:()=>saveVideo(p)},'Save video'),h('button',{class:'b',onclick:()=>ov.remove()},'Close'))));
+  document.body.append(ov);return}
  ov.append(h('div',{class:'vw'},h('div',{class:'pol big '+fcls(p.frame||'none')},cardHead(p.frame||'none',phBox(p,false,true),p.caption||'','@'+(PM[p.author]||'friend'))),h('div',{class:'row'},h('button',{class:'b on',onclick:()=>savePop(p)},'Save'),h('button',{class:'b',onclick:()=>ov.remove()},'Close'))));
  document.body.append(ov)}
 async function reloadStk(){const r=await SB.from('stickers').select('*').order('created_at');if(!r.error)stk=r.data||[]}
@@ -390,7 +421,7 @@ function cropPop(file,done){
 function editor(p,opts){
  const D={filter:p.filter||'n',frame:p.frame||'none',caption:p.caption||'',st:JSON.parse(JSON.stringify(p.stickers||[]))};
  let sel=-1,file=null,tmpUrl=null;
- const ov=h('div',{class:'ov'}),ph=h('div',{class:'ph',style:'cursor:default'}),img=h('img',{src:p.src||(p.path?pub('photos',p.path):''),alt:'Photo',style:'filter:'+(F[D.filter]||'none')});
+ const ov=h('div',{class:'ov'}),ph=h('div',{class:'ph',style:'cursor:default'}),img=h('img',{src:p.src||(p.path?purl(p,true):''),alt:'Photo',style:'filter:'+(F[D.filter]||'none')});
  const pol=h('div',{});let capEl=null;
  function buildPol(){pol.className='pol big '+fcls(D.frame);pol.replaceChildren(...cardHead(D.frame,ph,D.caption,''));capEl=pol.querySelector('.fcap,.cap')}
  buildPol();if(opts&&opts.create)pol.style.display='none';
@@ -439,10 +470,11 @@ function editor(p,opts){
  postBtn.onclick=opts&&opts.create?async()=>{
   if(!file){note.textContent='Choose a photo first.';return}
   postBtn.disabled=true;note.textContent='Uploading…';
-  try{const b=await shrink(file,1080,'image/jpeg',.8),path=cur+'/'+crypto.randomUUID()+'.jpg';
-   const up=await SB.storage.from('photos').upload(path,b,{contentType:'image/jpeg'});if(up.error)throw up.error;
-   let thumb=null;try{const tb=await shrink(file,640,'image/jpeg',.72),tp=cur+'/'+crypto.randomUUID()+'-t.jpg',tu=await SB.storage.from('photos').upload(tp,tb,{contentType:'image/jpeg'});if(!tu.error)thumb=tp}catch(e){}
-   const rr=await SB.from('posts').insert({folder_id:cur,path,thumb,caption:D.caption.trim(),filter:D.filter,frame:D.frame,stickers:D.st});if(rr.error)throw rr.error;
+  try{const b=await shrink(file,1080,'image/jpeg',.8);let path,thumb=null,store='sb';
+   if(R2ON()){const o=await mediaUpload(b,cur,'photo');path=o.key;store='r2';try{const tb=await shrink(file,640,'image/jpeg',.72);thumb=(await mediaUpload(tb,cur,'thumb')).key}catch(e){}}
+   else{path=cur+'/'+crypto.randomUUID()+'.jpg';const up=await SB.storage.from('photos').upload(path,b,{contentType:'image/jpeg'});if(up.error)throw up.error;
+    try{const tb=await shrink(file,640,'image/jpeg',.72),tp=cur+'/'+crypto.randomUUID()+'-t.jpg',tu=await SB.storage.from('photos').upload(tp,tb,{contentType:'image/jpeg'});if(!tu.error)thumb=tp}catch(e){}}
+   const rr=await SB.from('posts').insert({folder_id:cur,path,thumb,store,caption:D.caption.trim(),filter:D.filter,frame:D.frame,stickers:D.st});if(rr.error)throw rr.error;
    close();msg='';await loadFolders();render()}catch(e){note.textContent=friendly(e);postBtn.disabled=false}
  }:()=>{close();act(()=>SB.from('posts').update({filter:D.filter,frame:D.frame,caption:D.caption.trim(),stickers:D.st}).eq('id',p.id))};
  ov.append(h('div',{class:'ed',role:'dialog','aria-modal':'true'},h('h3',{},opts&&opts.create?'New photo':'Edit photo'),fileRow,pol,h('div',{class:'row'},fl,fr,cap),h('p',{class:'m'},'Tap a sticker to add it. Drag it to move it. Tap it, then drag the round dot on its corner to resize, or use the sliders.'),trayBox,adm,note,ctl,
@@ -466,8 +498,8 @@ function folderOptions(){
    const rr=await SB.from('members').insert({folder_id:cur,user_id:r.data.id});if(rr.error)throw rr.error;iv.value='';note.textContent='Invited @'+n+'.';await loadFolders();render();draw()}catch(e){note.textContent=/duplicate/i.test(e.message||'')?'They’re already in this folder.':friendly(e)}};
  iv.onkeydown=e=>{if(e.key==='Enter')invite()};
  const del=async()=>{if(!delArmed){delArmed=true;draw();return}
-  try{const id=cur,r=await SB.from('posts').select('path,thumb').eq('folder_id',id);if(r.data&&r.data.length)await SB.storage.from('photos').remove(r.data.flatMap(x=>x.thumb?[x.path,x.thumb]:[x.path]));
-   const rr=await SB.from('folders').delete().eq('id',id);if(rr.error)throw rr.error;m.close();cur=null;VIEW='home';await loadFolders();render()}catch(e){delArmed=false;note.textContent=friendly(e);draw()}};
+  try{const id=cur,r=await SB.from('posts').select('path,thumb,store,old_files').eq('folder_id',id);
+   const rr=await SB.from('folders').delete().eq('id',id);if(rr.error)throw rr.error;if(r.data&&r.data.length)await delFiles(r.data);m.close();cur=null;VIEW='home';await loadFolders();render()}catch(e){delArmed=false;note.textContent=friendly(e);draw()}};
  function draw(){const f=folders.find(x=>x.id===cur);if(!f){m.close();return}
   body.replaceChildren(h('p',{},h('strong',{},f.name),f.is_private?' (private)':''),
    h('h4',{},'Invite a friend'),h('div',{class:'row'},iv,h('button',{class:'b on',onclick:invite},'Invite')),
@@ -487,7 +519,7 @@ function savePop(p){
  bFin.onclick=()=>{mode='fin';upd()};bRaw.onclick=()=>{mode='raw';upd()};
  const m=modal('Save photo',[h('div',{class:'row'},bFin,bRaw),desc,szRow,note,h('div',{class:'row'},h('button',{class:'b on',onclick:async()=>{
   if(mode==='fin'){m.close();makePng(p,sz.value);return}
-  try{note.textContent='Saving…';const r=await fetch(pub('photos',p.path));if(!r.ok)throw new Error('download failed');const b=await r.blob();const a=h('a',{href:URL.createObjectURL(b),download:'memento-photo-'+p.id.slice(0,6)+'.jpg'});document.body.append(a);a.click();a.remove();m.close()}catch(e){note.textContent='Could not save the plain photo. Please try again.'}}},'Save'),h('button',{class:'b',onclick:()=>m.close()},'Cancel'))]);
+  try{note.textContent='Saving…';await signKeys(p.store==='r2'?[p.path]:[]);const r=await fetch(purl(p,true));if(!r.ok)throw new Error('download failed');const b=await r.blob();const a=h('a',{href:URL.createObjectURL(b),download:'memento-photo-'+p.id.slice(0,6)+'.jpg'});document.body.append(a);a.click();a.remove();m.close()}catch(e){note.textContent='Could not save the plain photo. Please try again.'}}},'Save'),h('button',{class:'b',onclick:()=>m.close()},'Cancel'))]);
  upd()}
 function pickSticker(cb){
  const box=h('div',{class:'row traybox',tabindex:'0','aria-label':'Sticker library, scroll for more'});
@@ -511,6 +543,7 @@ function settingsPop(){
  const m=modal('Settings',[h('h4',{},'Theme'),sk,h('h4',{},'Brightness'),tb,bh,
   GUEST?null:[h('h4',{},'Change password'),h('div',{class:'row'},pw,h('button',{class:'b on',onclick:async()=>{if(pw.value.length<6){note.textContent='Use at least 6 characters.';return}const r=await SB.auth.updateUser({password:pw.value});if(r.error)note.textContent=friendly(r.error);else{note.textContent='Password changed.';pw.value=''}}},'Change'))],
   GUEST?null:h('div',{class:'row'},h('button',{class:'b',onclick:()=>{m.close();showTour()}},'Show the welcome tour')),
+  ADM&&R2ON()?h('div',{class:'row'},h('button',{class:'b',onclick:()=>{m.close();migratePop()}},'Move photos to Cloudflare (admin)')):null,
   note,h('div',{class:'row'},h('button',{class:'b on',onclick:()=>m.close()},'Close'))])}
 const TOUR=[['Folders keep photos apart','Memento keeps your photos in folders, so each group of friends stays separate. “Home” shows the newest photos from every folder you can see. Tap a folder tab to open one, or “+ New folder” to start your own.'],
 ['Add a photo','Tap “+ Add photo”, choose a picture, then try filters and frames and add stickers. Check the preview, write a caption, and press Post.'],
@@ -579,7 +612,7 @@ function mkFilm(items){
  function getFrame(i,fw,fh){const c=cache.get(i);if(c&&c.w===fw&&c.h===fh)return c.c;if(ld.has(i))return null;ld.add(i);
   const p=items[i],im=new Image();im.crossOrigin='anonymous';
   im.onload=()=>{try{const cc=document.createElement('canvas');cc.width=fw;cc.height=fh;const g=cc.getContext('2d'),s=Math.max(fw/im.naturalWidth,fh/im.naturalHeight),sw=fw/s,sh=fh/s;g.drawImage(im,(im.naturalWidth-sw)/2,(im.naturalHeight-sh)/2,sw,sh,0,0,fw,fh);filt(g,fw,fh,'film');cache.set(i,{c:cc,w:fw,h:fh})}catch(e){}ld.delete(i)};
-  im.onerror=()=>{ld.delete(i);cache.set(i,{c:null,w:fw,h:fh})};im.src=pub('photos',p.thumb||p.path);return null}
+  im.onerror=()=>{ld.delete(i);cache.set(i,{c:null,w:fw,h:fh})};im.src=purl(p,false);return null}
  function draw(x,W,H,v,off){
   const g=filmGeom(W,H,v);x.fillStyle='#0b0b0c';x.fillRect(0,0,W,H);
   const sx=g.sx,sy=g.sy,sw=v?g.A:W,sh=v?H:g.A;x.fillStyle='#17120f';x.fillRect(sx,sy,sw,sh);
@@ -653,18 +686,70 @@ function saveFilmPop(items,yr,name,v0,spp0){
    bar.value=Math.min(1,t/total);
    if(t>=total){rec.stop();return}requestAnimationFrame(loop)};
   requestAnimationFrame(loop)}}
+function videoModal(){
+ const MAXS=30,MAXMB=90;let file=null,poster=null,dur=0,url=null;
+ const fi=h('input',{type:'file',accept:'video/*','aria-label':'Choose a video'}),note=h('p',{class:'m',role:'status'}),box=h('div',{}),bar=h('progress',{max:'1',value:'0',style:'width:100%;display:none'});
+ const cap=mentionable(h('input',{placeholder:'Caption',maxlength:'140','aria-label':'Caption',style:'width:100%'}));
+ const post=h('button',{class:'b on',disabled:''},'Post');
+ const close=()=>{if(url)URL.revokeObjectURL(url);m.close()};
+ const pick=()=>{const f=fi.files[0];if(!f)return;file=null;poster=null;post.disabled=true;box.replaceChildren();
+  if(f.size>MAXMB*1e6){note.textContent='That video is '+Math.round(f.size/1e6)+' MB, and the limit is '+MAXMB+' MB. Try a shorter clip or a lower quality setting on your camera.';return}
+  if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);note.textContent='Checking your video…';
+  const v=h('video',{src:url,controls:'',playsinline:'',preload:'auto',style:'width:100%;max-height:45vh;background:#000;border-radius:8px'});v.muted=true;
+  v.onerror=()=>{note.textContent='This browser can’t read that video. On iPhone, try Settings > Camera > Formats > Most Compatible, then record again.'};
+  v.onloadedmetadata=()=>{dur=v.duration;if(!isFinite(dur)||dur<=0){note.textContent='I couldn’t read how long that video is.';return}
+   if(dur>MAXS+.5){note.textContent='That video is '+Math.round(dur)+' seconds. Videos can be up to '+MAXS+' seconds.';return}
+   v.currentTime=Math.min(.5,dur/2)};
+  v.onseeked=()=>{if(poster)return;try{const sc=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(v.videoWidth*sc));c.height=Math.max(1,Math.round(v.videoHeight*sc));c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+   c.toBlob(b=>{if(!b){note.textContent='Couldn’t make a cover picture from that video.';return}poster=b;file=f;note.textContent=Math.round(dur)+' seconds · '+(f.size/1e6).toFixed(1)+' MB. Ready to post.';post.disabled=false},'image/jpeg',.75)}catch(e){note.textContent='Couldn’t make a cover picture from that video.'}};
+  box.append(v)};
+ fi.onchange=pick;fi.addEventListener('input',pick);
+ post.onclick=async()=>{if(!file||!poster)return;post.disabled=true;bar.style.display='';bar.value=0;note.textContent='Uploading… keep this page open.';
+  try{const vo=await mediaUpload(file,cur,'video',x=>{bar.value=x*.95}),po=await mediaUpload(poster,cur,'poster');
+   const rr=await SB.from('posts').insert({folder_id:cur,path:vo.key,thumb:po.key,kind:'video',store:'r2',duration:Math.round(dur),caption:cap.value.trim(),filter:'n',frame:'none',stickers:[]});if(rr.error)throw rr.error;
+   close();msg='';await loadFolders();render()}catch(e){note.textContent=friendly(e);post.disabled=false;bar.style.display='none'}};
+ const m=modal('New video',[h('p',{class:'hint'},'Short clips only: up to '+MAXS+' seconds and '+MAXMB+' MB.'),h('div',{class:'row'},fi),box,note,cap,bar,h('div',{class:'row'},post,h('button',{class:'b',onclick:close},'Cancel'))])}
+async function migratePop(){
+ const body=h('div',{}),m=modal('Move photos to Cloudflare',[body]),note=h('p',{class:'m',role:'status'}),bar=h('progress',{max:'1',value:'0',style:'width:100%'});
+ let running=false,stopReq=false,cleanArmed=false;const seen=new Set();
+ const counts=async()=>{const a=await SB.from('posts').select('id',{count:'exact',head:true}).eq('store','sb').eq('kind','photo'),b=await SB.from('posts').select('id',{count:'exact',head:true}).not('old_files','is',null);return {left:a.count||0,old:b.count||0}};
+ async function draw(){let c={left:0,old:0};try{c=await counts()}catch(e){}
+  fill(body,[h('p',{},'Photos still on Supabase: ',h('strong',{},String(c.left))),h('p',{},'Old Supabase copies you can delete after checking: ',h('strong',{},String(c.old))),
+   h('p',{class:'hint'},'Moving copies each photo to Cloudflare, one at a time, and checks the copy. Your friends keep using the site meanwhile. Nothing is deleted from Supabase until you use the last button.'),bar,note,
+   h('div',{class:'row'},h('button',{class:'b on',onclick:run},'Start moving'),h('button',{class:'b',onclick:()=>{stopReq=true}},'Stop')),
+   c.old?h('div',{class:'row'},h('button',{class:'b',onclick:clean},cleanArmed?'Tap again to delete the old Supabase copies':'Delete old Supabase copies')):null,
+   h('div',{class:'row'},h('button',{class:'b',onclick:()=>{stopReq=true;m.close()}},'Close'))])}
+ async function run(){if(running)return;running=true;stopReq=false;let done=0,fail=0;const skip=[];let total=0;try{total=(await counts()).left}catch(e){}
+  while(!stopReq){let q=SB.from('posts').select('id,folder_id,path,thumb').eq('store','sb').eq('kind','photo').order('created_at').limit(10);if(skip.length)q=q.not('id','in','('+skip.join(',')+')');
+   const r=await q;if(r.error){note.textContent=friendly(r.error);break}const list=r.data||[];if(!list.length||list.every(p=>seen.has(p.id)))break;list.forEach(p=>seen.add(p.id));
+   for(const p of list){if(stopReq)break;
+    try{const res=await fetch(pub('photos',p.path));if(!res.ok)throw new Error('could not read the old photo');let blob=await res.blob();if(blob.type!=='image/jpeg')blob=new Blob([blob],{type:'image/jpeg'});
+     const o=await mediaUpload(blob,p.folder_id,'photo');if(o.size!==blob.size)throw new Error('the copy didn’t match');
+     let tk=null;try{let tb;if(p.thumb){const tr=await fetch(pub('photos',p.thumb));tb=await tr.blob()}else tb=await shrink(blob,640,'image/jpeg',.72);if(tb.type!=='image/jpeg')tb=new Blob([tb],{type:'image/jpeg'});tk=(await mediaUpload(tb,p.folder_id,'thumb')).key}catch(e){}
+     const u=await SB.from('posts').update({path:o.key,thumb:tk,store:'r2',old_files:[p.path,p.thumb].filter(Boolean)}).eq('id',p.id).eq('store','sb');if(u.error)throw u.error;done++}
+    catch(e){fail++;skip.push(p.id);note.textContent='Skipped one photo: '+friendly(e)}
+    bar.value=total?Math.min(1,(done+fail)/total):0;if(!fail)note.textContent='Moved '+done+' of '+total+'…'}}
+  running=false;note.textContent=(stopReq?'Stopped. ':'Finished. ')+'Moved '+done+(fail?', skipped '+fail:'')+'.';draw()}
+ async function clean(){if(!cleanArmed){cleanArmed=true;draw();return}
+  cleanArmed=false;let n=0;const seenC=new Set();
+  try{while(true){const r=await SB.from('posts').select('id,old_files').not('old_files','is',null).limit(40);if(r.error)throw r.error;const list=r.data||[];if(!list.length||list.every(x=>seenC.has(x.id)))break;list.forEach(x=>seenC.add(x.id));
+   const paths=list.flatMap(x=>x.old_files||[]);if(paths.length)await SB.storage.from('photos').remove(paths);
+   for(const x of list){const u=await SB.from('posts').update({old_files:null}).eq('id',x.id);if(u.error)throw u.error;n++}}
+   note.textContent='Deleted the old copies of '+n+' photos from Supabase.'}catch(e){note.textContent=friendly(e)}
+  draw()}
+ draw()}
 async function recapPop(){
  const f=folders.find(x=>x.id===cur);if(!f)return;
  const now=new Date().getFullYear(),yrs=[now,now-1,now-2];let yr=now;
  const body=h('div',{}),m=modal('Year recap',[body]);
  async function draw(){
   body.replaceChildren(h('p',{class:'hint'},'Loading…'));let ps=[];
-  try{const r=await SB.from('posts').select('id,folder_id,author,path,thumb,caption,filter,frame,stickers,created_at,reactions(user_id,kind),comments(id,author)').eq('folder_id',f.id).gte('created_at',yr+'-01-01').lt('created_at',(yr+1)+'-01-01').order('created_at',{ascending:false}).limit(2000);if(r.error)throw r.error;ps=r.data||[]}
+  try{const r=await SB.from('posts').select('id,folder_id,author,path,thumb,caption,filter,frame,stickers,created_at,reactions(user_id,kind),comments(id,author)').eq('folder_id',f.id).gte('created_at',yr+'-01-01').lt('created_at',(yr+1)+'-01-01').order('created_at',{ascending:false}).limit(2000);if(r.error)throw r.error;ps=r.data||[];await signPosts(ps)}
   catch(e){body.replaceChildren(h('p',{class:'m'},friendly(e)),h('div',{class:'row'},h('button',{class:'b on',onclick:()=>m.close()},'Close')));return}
   const ys=h('select',{'aria-label':'Year',onchange:e=>{yr=+e.target.value;draw()}},yrs.map(y=>opt(String(y),String(y),y===yr)));
   const rxN=ps.reduce((a,p)=>a+p.reactions.length,0),cmN=ps.reduce((a,p)=>a+p.comments.length,0),by={};ps.forEach(p=>{by[p.author]=(by[p.author]||0)+1});
   const tops=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,5),kinds=RX.map(([k,em])=>[em,ps.reduce((a,p)=>a+p.reactions.filter(r=>r.kind===k).length,0)]).filter(x=>x[1]);
-  const tile=(p,n,em)=>h('button',{class:'rtile',type:'button','aria-label':'Open photo',onclick:()=>viewer({...p,comments:[]})},h('img',{src:pub('photos',p.thumb||p.path),alt:p.caption||'Photo',loading:'lazy'}),h('span',{},em+' '+n));
+  const tile=(p,n,em)=>h('button',{class:'rtile',type:'button','aria-label':'Open photo',onclick:()=>viewer({...p,comments:[]})},h('img',{src:purl(p,false),alt:p.caption||'Photo',loading:'lazy'}),h('span',{},em+' '+n));
   const loved=[...ps].sort((a,b)=>b.reactions.length-a.reactions.length||b.comments.length-a.comments.length).filter(p=>p.reactions.length).slice(0,6);
   const talked=[...ps].sort((a,b)=>b.comments.length-a.comments.length).filter(p=>p.comments.length).slice(0,6);
   fill(body,[h('div',{class:'row'},h('strong',{},'Best of'),ys,h('span',{},f.name),ps.length?h('button',{class:'b on',onclick:()=>filmPop(ps,yr,f.name)},'▶ Film strip'):null),
@@ -681,7 +766,7 @@ function postCard(p,home){
  const ci=el('c'+p.id,()=>mentionable(h('input',{placeholder:'Leave a note…','aria-label':'Comment'})));
  const send=()=>{const t=ci.value.trim(),sk=CS[p.id]||null;if(!t&&!sk)return say('Type a note or pick a sticker first.');act(async()=>{const r=await SB.from('comments').insert({post_id:p.id,body:t,sticker:sk});if(!r.error){ci.value='';delete CS[p.id]}return r})};
  ci.onkeydown=e=>{if(e.key==='Enter')send()};
- const del=()=>{if(armed===p.id)act(async()=>{await SB.storage.from('photos').remove([p.path].concat(p.thumb?[p.thumb]:[]));return SB.from('posts').delete().eq('id',p.id)});else{armed=p.id;render()}};
+ const del=()=>{if(armed===p.id)act(async()=>{const r=await SB.from('posts').delete().eq('id',p.id);if(r.error)return r;await delFiles([p]);return r});else{armed=p.id;render()}};
  const rx=RX.map(([k,em,lab])=>{const n=p.reactions.filter(r=>r.kind===k).length,mine=p.reactions.some(r=>r.kind===k&&r.user_id===U.id);
   if(GUEST)return n?h('span',{class:'rxs'},em+' '+n):null;
   return h('button',{class:'rx b'+(mine?' on':''),'aria-label':lab+(mine?' (tap to remove)':''),'aria-pressed':mine?'true':'false',onclick:()=>act(()=>mine?SB.from('reactions').delete().eq('post_id',p.id).eq('user_id',U.id).eq('kind',k):SB.from('reactions').insert({post_id:p.id,kind:k}))},em+(n?' '+n:''))});
@@ -689,9 +774,9 @@ function postCard(p,home){
   return h('div',{class:'cm'},h('b',{},'@'+(PM[c.author]||'friend')+' '),linkTags(c.body),c.sticker?h('img',{class:'cs',src:pub('stickers',c.sticker),alt:'Sticker'}):null,
    mineC?h('button',{class:'x cx','aria-label':ar?'Tap again to delete your comment':'Delete your comment',onclick:()=>{if(ar)act(()=>SB.from('comments').delete().eq('id',c.id));else{armed='c'+c.id;render()}}},ar?'Sure?':'✕'):null)});
  const stkBtn=h('button',{class:'b',type:'button','aria-label':'Add a sticker to your comment',onclick:()=>pickSticker(path=>{CS[p.id]=path;render()})},CS[p.id]?h('img',{class:'cs sm',src:pub('stickers',CS[p.id]),alt:'Chosen sticker'}):'Sticker');
- return h('article',{class:'pol '+fcls(p.frame||'none'),style:'--r:'+tilt(p.id)+'deg'},cardHead(p.frame||'none',phBox(p),p.caption||'','@'+(PM[p.author]||'friend')+(home?' · '+((folders.find(x=>x.id===p.folder_id)||{}).name||''):'')),
+ return h('article',{class:'pol '+fcls(p.kind==='video'?'none':(p.frame||'none')),style:'--r:'+tilt(p.id)+'deg'},cardHead(p.kind==='video'?'none':(p.frame||'none'),phBox(p),p.caption||'','@'+(PM[p.author]||'friend')+(home?' · '+((folders.find(x=>x.id===p.folder_id)||{}).name||''):'')),
   h('div',{class:'row rxr'},rx),
-  h('div',{class:'row'},h('button',{class:'b',onclick:()=>savePop(p)},'Save'),home&&h('button',{class:'b',onclick:()=>openFolder(p.folder_id)},'Open folder'),own&&h('button',{class:'b',onclick:()=>editor(p)},'Edit'),(own||ADM)&&h('button',{class:'b',onclick:del},armed===p.id?'Sure?':'Delete')),
+  h('div',{class:'row'},h('button',{class:'b',onclick:()=>p.kind==='video'?saveVideo(p):savePop(p)},'Save'),home&&h('button',{class:'b',onclick:()=>openFolder(p.folder_id)},'Open folder'),own&&p.kind!=='video'&&h('button',{class:'b',onclick:()=>editor(p)},'Edit'),(own||ADM)&&h('button',{class:'b',onclick:del},armed===p.id?'Sure?':'Delete')),
   cms.length?cms:(GUEST?null:h('p',{class:'hint'},'No comments yet. Be the first!')),
   GUEST?null:h('div',{class:'row'},stkBtn,CS[p.id]?h('button',{class:'x','aria-label':'Remove the chosen sticker',onclick:()=>{delete CS[p.id];render()}},'×'):null,ci,h('button',{class:'b',onclick:send},'Post')))}
 function tabsRow(){
@@ -719,7 +804,7 @@ function app(){
  const out=[tabsRow(),h('p',{class:'m',role:'status'},msg)];
  if(!f){out.push(h('div',{class:'board'},h('div',{class:'empty'},'No folders yet. Tap “+ New folder” above to make your first one.')));return out}
  out.push(h('div',{class:'row'},h('span',{},h('strong',{},'Members: '),f.members.map(m=>'@'+(PM[m.user_id]||'friend')).join(', ')),
-  isMem&&h('button',{class:'b on',onclick:()=>editor({filter:'n',frame:'none',caption:'',stickers:[],created_at:new Date().toISOString()},{create:true})},'+ Add photo'),
+  isMem&&h('button',{class:'b on',onclick:()=>editor({filter:'n',frame:'none',caption:'',stickers:[],created_at:new Date().toISOString()},{create:true})},'+ Add photo'),isMem&&R2ON()?h('button',{class:'b on',onclick:videoModal},'+ Add video'):null,
   h('button',{class:'b',onclick:recapPop},'Year recap'),(owner||ADM)&&h('button',{class:'b',onclick:folderOptions},'Folder options')));
  if(!isMem)out.push(h('p',{class:'m'},'You can look, react and comment. Ask the folder’s creator to invite you to add photos.'));
  out.push(h('div',{class:'board'},posts.length?posts.map(p=>{try{return postCard(p)}catch(e){return h('div',{class:'m'},'Could not show a photo: '+e.message)}}):h('div',{class:'empty'},noPhotosMsg())));
