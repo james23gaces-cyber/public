@@ -185,11 +185,11 @@ html[data-skin="aero"][data-theme="dark"] .b.on,html[data-skin="aero"]:not([data
 <header><h1>Memento</h1><div id="me"></div></header>
 <div id="ban" role="status"></div>
 <main id="app"></main>
-<p class="foot">Memento · v23</p>
+<p class="foot">Memento · v25</p>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script>
 const SB=supabase.createClient('https://nmfqsiekhqbxdqecwjrs.supabase.co','sb_publishable_ui7XTq7W9QJ8npHcjQqn1g_czhpJwyc');
-const MEDIA_URL='https://memento-media.james23gaces.workers.dev';
+const MEDIA_URL='';  // paste your Cloudflare media Worker address between the quotes, e.g. 'https://memento-media.yourname.workers.dev'
 const R2ON=()=>/^https:\/\//.test(MEDIA_URL);
 const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x.startsWith('on'))e[x]=v;else if(x==='class')e.className=v;else e.setAttribute(x,v)}k.flat(2).forEach(c=>{if(c!=null&&c!==false)e.append(c)});return e};
 const F={n:'none',w:'sepia(.35) saturate(1.3) contrast(1.05)',f:'contrast(.85) brightness(1.1) saturate(.7)',b:'grayscale(1) contrast(1.05)',d:'brightness(1.1) contrast(.9) saturate(1.2) blur(.6px)',v:'sepia(.7) contrast(.95)'};
@@ -235,6 +235,21 @@ function mediaUpload(blob,folder,kind,onp){return new Promise(async(res,rej)=>{
  x.upload.onprogress=e=>{if(onp&&e.lengthComputable)onp(e.loaded/e.total)};
  x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status>=200&&x.status<300&&j.key)res(j);else rej(new Error(j.error||('Upload failed ('+x.status+')')))};
  x.onerror=()=>rej(new Error('Failed to fetch'));x.send(blob)})}
+function vType(f){const t=(f.type||'').toLowerCase();if(t==='video/mp4'||t==='video/webm'||t==='video/quicktime')return t;const n=(f.name||'').toLowerCase();if(/\.mov$/.test(n))return 'video/quicktime';if(/\.(mp4|m4v)$/.test(n))return 'video/mp4';if(/\.webm$/.test(n))return 'video/webm';return t}
+async function mediaUploadBig(file,folder,onp){
+ const ct=vType(file);let sj={},r0;
+ try{r0=await mfetch('/mp/start?folder='+encodeURIComponent(folder)+'&size='+file.size+'&ct='+encodeURIComponent(ct),{method:'POST'})}catch(e){throw new Error('Could not reach the media service. Check its address in the site, and that your site is listed in ALLOWED_ORIGINS.')}
+ try{sj=await r0.json()}catch(e){}
+ if(!r0.ok)throw new Error(sj.error||('Could not start the upload ('+r0.status+')'));
+ const CH=sj.part||8*1024*1024,n=Math.max(1,Math.ceil(file.size/CH)),parts=[];
+ try{
+  for(let i=0;i<n;i++){const blob=file.slice(i*CH,Math.min(file.size,(i+1)*CH));let tries=0;
+   for(;;){try{const r=await mfetch('/mp/part?key='+encodeURIComponent(sj.key)+'&id='+encodeURIComponent(sj.uploadId)+'&n='+(i+1)+'&tk='+encodeURIComponent(sj.token),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:blob});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('piece failed ('+r.status+')'));parts.push(j);break}
+    catch(e){if(++tries>=3)throw new Error('Upload stopped at piece '+(i+1)+' of '+n+': '+(e.message||'network error'));await new Promise(z=>setTimeout(z,900*tries))}}
+   if(onp)onp((i+1)/n)}
+  const rf=await mfetch('/mp/finish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:sj.key,uploadId:sj.uploadId,token:sj.token,parts})});let fj={};try{fj=await rf.json()}catch(e){}
+  if(!rf.ok||!fj.key)throw new Error(fj.error||('Could not finish the upload ('+rf.status+')'));return fj}
+ catch(e){try{await mfetch('/mp/abort',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:sj.key,uploadId:sj.uploadId,token:sj.token})})}catch(x){}throw e}}
 async function delFiles(list){
  const sb=[],r2=[];list.forEach(p=>{const ks=[p.path,p.thumb].filter(Boolean);(p.store==='r2'?r2:sb).push(...ks);(p.old_files||[]).forEach(k=>sb.push(k))});
  try{if(sb.length)await SB.storage.from('photos').remove(sb)}catch(e){}
@@ -242,6 +257,7 @@ async function delFiles(list){
 async function saveVideo(p){try{await signKeys([p.path]);const r=await fetch(purl(p,true));if(!r.ok)throw new Error('x');const b=await r.blob(),ct=r.headers.get('Content-Type')||b.type||'',ext=ct.includes('webm')?'webm':ct.includes('quicktime')?'mov':'mp4',a=h('a',{href:URL.createObjectURL(b),download:'memento-video-'+p.id.slice(0,6)+'.'+ext});document.body.append(a);a.click();a.remove()}catch(e){say('Could not save the video. Please try again.')}}
 const opt=(v,t,s)=>h('option',s?{value:v,selected:''}:{value:v},t);
 function friendly(e){const m=(e&&e.message)||String(e||'');
+ if(/^Upload stopped|^Could not (reach|start|finish)/.test(m))return m;
  if(/duplicate key/i.test(m))return 'That was already added.';
  if(/row-level security|permission denied/i.test(m))return 'You don’t have permission to do that here. Ask the folder’s creator to invite you.';
  if(/payload too large|too large|exceeded the maximum/i.test(m))return 'That file is too large. Try a smaller photo.';
@@ -686,29 +702,35 @@ function saveFilmPop(items,yr,name,v0,spp0){
    bar.value=Math.min(1,t/total);
    if(t>=total){rec.stop();return}requestAnimationFrame(loop)};
   requestAnimationFrame(loop)}}
+const movHint=' Heads up: MOV videos play on iPhones and Macs, but some Android and Windows browsers can’t play them, so a friend may see a black screen. MP4 plays everywhere.';
 function videoModal(){
- const MAXS=30,MAXMB=90;let file=null,poster=null,dur=0,url=null;
- const fi=h('input',{type:'file',accept:'video/*','aria-label':'Choose a video'}),note=h('p',{class:'m',role:'status'}),box=h('div',{}),bar=h('progress',{max:'1',value:'0',style:'width:100%;display:none'});
+ const MAXS=30,MAXMB=250;let file=null,poster=null,dur=0,url=null,pickN=0;
+ const fi=h('input',{type:'file',accept:'video/*,.mov,.mp4','aria-label':'Choose a video'}),note=h('p',{class:'m',role:'status'}),box=h('div',{}),bar=h('progress',{max:'1',value:'0',style:'width:100%;display:none'});
  const cap=mentionable(h('input',{placeholder:'Caption',maxlength:'140','aria-label':'Caption',style:'width:100%'}));
- const post=h('button',{class:'b on',disabled:''},'Post');
+ const post=h('button',{class:'b on',disabled:''},'Post'),info=h('p',{class:'hint'});
  const close=()=>{if(url)URL.revokeObjectURL(url);m.close()};
- const pick=()=>{const f=fi.files[0];if(!f)return;file=null;poster=null;post.disabled=true;box.replaceChildren();
+ const pick=()=>{const f=fi.files[0];if(!f)return;file=null;poster=null;dur=0;post.disabled=true;box.replaceChildren();const my=++pickN;
+  const ct=vType(f);info.textContent=f.name+' · '+(f.type||'unknown type')+' · '+(f.size/1e6).toFixed(1)+' MB';
+  if(!['video/mp4','video/quicktime','video/webm'].includes(ct)){note.textContent='That video format isn’t supported. Use MP4 or MOV.';return}
   if(f.size>MAXMB*1e6){note.textContent='That video is '+Math.round(f.size/1e6)+' MB, and the limit is '+MAXMB+' MB. Try a shorter clip or a lower quality setting on your camera.';return}
   if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);note.textContent='Checking your video…';
+  let decided=false;
+  const fallback=why=>{if(decided||my!==pickN)return;decided=true;const c=document.createElement('canvas');c.width=640;c.height=360;const g=c.getContext('2d');g.fillStyle='#1B1418';g.fillRect(0,0,640,360);g.fillStyle='#F4EDE0';g.beginPath();g.moveTo(270,110);g.lineTo(270,250);g.lineTo(390,180);g.closePath();g.fill();
+   c.toBlob(b=>{poster=b;file=f;dur=0;note.textContent=why+' It can still be posted (up to '+MAXMB+' MB), but I can’t check its length, so please keep it short.'+(ct==='video/quicktime'?movHint:'');post.disabled=false},'image/jpeg',.8)};
   const v=h('video',{src:url,controls:'',playsinline:'',preload:'auto',style:'width:100%;max-height:45vh;background:#000;border-radius:8px'});v.muted=true;
-  v.onerror=()=>{note.textContent='This browser can’t read that video. On iPhone, try Settings > Camera > Formats > Most Compatible, then record again.'};
-  v.onloadedmetadata=()=>{dur=v.duration;if(!isFinite(dur)||dur<=0){note.textContent='I couldn’t read how long that video is.';return}
-   if(dur>MAXS+.5){note.textContent='That video is '+Math.round(dur)+' seconds. Videos can be up to '+MAXS+' seconds.';return}
+  v.onerror=()=>fallback('This browser can’t preview that video (this happens with some iPhone videos).');
+  v.onloadedmetadata=()=>{dur=v.duration;if(!isFinite(dur)||dur<=0){fallback('I couldn’t read how long that video is.');return}
+   if(dur>MAXS+.5){decided=true;note.textContent='That video is '+Math.round(dur)+' seconds. Videos can be up to '+MAXS+' seconds.';return}
    v.currentTime=Math.min(.5,dur/2)};
-  v.onseeked=()=>{if(poster)return;try{const sc=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(v.videoWidth*sc));c.height=Math.max(1,Math.round(v.videoHeight*sc));c.getContext('2d').drawImage(v,0,0,c.width,c.height);
-   c.toBlob(b=>{if(!b){note.textContent='Couldn’t make a cover picture from that video.';return}poster=b;file=f;note.textContent=Math.round(dur)+' seconds · '+(f.size/1e6).toFixed(1)+' MB. Ready to post.';post.disabled=false},'image/jpeg',.75)}catch(e){note.textContent='Couldn’t make a cover picture from that video.'}};
-  box.append(v)};
+  v.onseeked=()=>{if(poster||decided||my!==pickN)return;decided=true;try{const sc=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(v.videoWidth*sc));c.height=Math.max(1,Math.round(v.videoHeight*sc));c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+   c.toBlob(b=>{if(!b){decided=false;fallback('Couldn’t make a cover picture from that video.');return}poster=b;file=f;note.textContent=Math.round(dur)+' seconds · '+(f.size/1e6).toFixed(1)+' MB. Ready to post.'+(ct==='video/quicktime'?movHint:'');post.disabled=false},'image/jpeg',.75)}catch(e){decided=false;fallback('Couldn’t make a cover picture from that video.')}};
+  box.append(v);setTimeout(()=>fallback('This browser is taking too long to preview that video.'),6000)};
  fi.onchange=pick;fi.addEventListener('input',pick);
  post.onclick=async()=>{if(!file||!poster)return;post.disabled=true;bar.style.display='';bar.value=0;note.textContent='Uploading… keep this page open.';
-  try{const vo=await mediaUpload(file,cur,'video',x=>{bar.value=x*.95}),po=await mediaUpload(poster,cur,'poster');
-   const rr=await SB.from('posts').insert({folder_id:cur,path:vo.key,thumb:po.key,kind:'video',store:'r2',duration:Math.round(dur),caption:cap.value.trim(),filter:'n',frame:'none',stickers:[]});if(rr.error)throw rr.error;
+  try{const vo=await mediaUploadBig(file,cur,x=>{bar.value=x*.95;note.textContent='Uploading… '+Math.round(x*100)+'%. Keep this page open.'}),po=await mediaUpload(poster,cur,'poster');
+   const rr=await SB.from('posts').insert({folder_id:cur,path:vo.key,thumb:po.key,kind:'video',store:'r2',duration:dur?Math.round(dur):null,caption:cap.value.trim(),filter:'n',frame:'none',stickers:[]});if(rr.error)throw rr.error;
    close();msg='';await loadFolders();render()}catch(e){note.textContent=friendly(e);post.disabled=false;bar.style.display='none'}};
- const m=modal('New video',[h('p',{class:'hint'},'Short clips only: up to '+MAXS+' seconds and '+MAXMB+' MB.'),h('div',{class:'row'},fi),box,note,cap,bar,h('div',{class:'row'},post,h('button',{class:'b',onclick:close},'Cancel'))])}
+ const m=modal('New video',[h('p',{class:'hint'},'Short clips only: up to '+MAXS+' seconds and '+MAXMB+' MB. MP4 and MOV both work.'),h('div',{class:'row'},fi),info,box,note,cap,bar,h('div',{class:'row'},post,h('button',{class:'b',onclick:close},'Cancel'))])}
 async function migratePop(){
  const body=h('div',{}),m=modal('Move photos to Cloudflare',[body]),note=h('p',{class:'m',role:'status'}),bar=h('progress',{max:'1',value:'0',style:'width:100%'});
  let running=false,stopReq=false,cleanArmed=false;const seen=new Set();
@@ -744,7 +766,7 @@ async function recapPop(){
  const body=h('div',{}),m=modal('Year recap',[body]);
  async function draw(){
   body.replaceChildren(h('p',{class:'hint'},'Loading…'));let ps=[];
-  try{const r=await SB.from('posts').select('id,folder_id,author,path,thumb,caption,filter,frame,stickers,created_at,reactions(user_id,kind),comments(id,author)').eq('folder_id',f.id).gte('created_at',yr+'-01-01').lt('created_at',(yr+1)+'-01-01').order('created_at',{ascending:false}).limit(2000);if(r.error)throw r.error;ps=r.data||[];await signPosts(ps)}
+  try{const r=await SB.from('posts').select('id,folder_id,author,path,thumb,store,kind,duration,caption,filter,frame,stickers,created_at,reactions(user_id,kind),comments(id,author)').eq('folder_id',f.id).gte('created_at',yr+'-01-01').lt('created_at',(yr+1)+'-01-01').order('created_at',{ascending:false}).limit(2000);if(r.error)throw r.error;ps=r.data||[];await signPosts(ps)}
   catch(e){body.replaceChildren(h('p',{class:'m'},friendly(e)),h('div',{class:'row'},h('button',{class:'b on',onclick:()=>m.close()},'Close')));return}
   const ys=h('select',{'aria-label':'Year',onchange:e=>{yr=+e.target.value;draw()}},yrs.map(y=>opt(String(y),String(y),y===yr)));
   const rxN=ps.reduce((a,p)=>a+p.reactions.length,0),cmN=ps.reduce((a,p)=>a+p.comments.length,0),by={};ps.forEach(p=>{by[p.author]=(by[p.author]||0)+1});
