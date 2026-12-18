@@ -185,11 +185,12 @@ html[data-skin="aero"][data-theme="dark"] .b.on,html[data-skin="aero"]:not([data
 <header><h1>Memento</h1><div id="me"></div></header>
 <div id="ban" role="status"></div>
 <main id="app"></main>
-<p class="foot">Memento · v25</p>
+<p class="foot">Memento · v26</p>
+<script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script>
 const SB=supabase.createClient('https://nmfqsiekhqbxdqecwjrs.supabase.co','sb_publishable_ui7XTq7W9QJ8npHcjQqn1g_czhpJwyc');
-const MEDIA_URL='';  // paste your Cloudflare media Worker address between the quotes, e.g. 'https://memento-media.yourname.workers.dev'
+const MEDIA_URL=(window.MEMENTO&&window.MEMENTO.media)||'https://memento-media.james23gaces.workers.dev';  // set once in config.js, so replacing this file never resets it
 const R2ON=()=>/^https:\/\//.test(MEDIA_URL);
 const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x.startsWith('on'))e[x]=v;else if(x==='class')e.className=v;else e.setAttribute(x,v)}k.flat(2).forEach(c=>{if(c!=null&&c!==false)e.append(c)});return e};
 const F={n:'none',w:'sepia(.35) saturate(1.3) contrast(1.05)',f:'contrast(.85) brightness(1.1) saturate(.7)',b:'grayscale(1) contrast(1.05)',d:'brightness(1.1) contrast(.9) saturate(1.2) blur(.6px)',v:'sepia(.7) contrast(.95)'};
@@ -890,6 +891,7 @@ function render(){
  const ae=document.activeElement,ss=ae&&ae.selectionStart,se=ae&&ae.selectionEnd;
  document.getElementById('app').replaceChildren(...[].concat(U?app():auth()));
  if(ae&&ae.matches&&ae.matches('input,select')&&document.contains(ae)){ae.focus();try{if(ss!=null)ae.setSelectionRange(ss,se)}catch(e){}}
+ if(U&&!R2ON()&&posts.some(p=>p.store==='r2'))document.getElementById('app').prepend(h('p',{class:'m',role:'alert'},'Some photos and videos are stored on Cloudflare, but this site doesn’t know the media address, so they can’t load. The admin needs to fix the address in config.js.'));
  updDock();updBell()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov.view').forEach(o=>o.remove())});
 const ban=document.getElementById('ban'),fx=h('div',{id:'fx','aria-hidden':'true'});document.body.append(fx);
