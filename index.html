@@ -179,13 +179,25 @@ html[data-skin="aero"][data-theme="dark"] .b.on,html[data-skin="aero"]:not([data
 .ed input[type=range]{width:100%;padding:0;min-height:30px}
 .vbadge{position:absolute;left:5px;bottom:5px;background:rgba(0,0,0,.65);color:#fff;font-size:14px;font-weight:700;padding:0 8px;border-radius:10px;z-index:2}
 .vid{width:100%;max-height:60vh;background:#000;border-radius:8px;display:block}
+@keyframes develop{0%{filter:brightness(2.6) contrast(.45) saturate(0) blur(9px);opacity:.1}30%{filter:brightness(1.9) contrast(.65) saturate(.2) blur(6px);opacity:.5}65%{filter:brightness(1.25) contrast(.88) saturate(.65) blur(2px);opacity:.88}100%{filter:var(--pf,none);opacity:1}}
+@keyframes slideout{from{transform:translateY(-38px) scale(.95);opacity:0}to{transform:none;opacity:1}}
+.ph.dev{background:#EDE8DA!important}
+.ph.dev>img:first-child{animation:develop 5s ease-out both}
+.pol.slide{animation:slideout .8s cubic-bezier(.2,.8,.3,1) both}
+@media (prefers-reduced-motion:reduce){.ph.dev>img:first-child,.pol.slide{animation:none}}
+.camv{width:100%;max-height:60vh;background:#000;border-radius:10px;display:block;object-fit:cover}
+.tstrip{position:relative;display:flex;height:54px;background:#111;border-radius:6px;overflow:hidden;margin:8px 0;touch-action:none}
+.tth{flex:1;min-width:0;height:100%;object-fit:cover;opacity:.75}
+.twin{position:absolute;top:0;bottom:0;border:3px solid #F4B63E;border-radius:6px;background:rgba(244,182,62,.18);cursor:grab;box-sizing:border-box;touch-action:none}
+.rxwho{font-size:16px;text-decoration:underline;min-height:36px}
+.rxg h4{margin:8px 0 2px}
 </style>
 </head>
 <body>
 <header><h1>Memento</h1><div id="me"></div></header>
 <div id="ban" role="status"></div>
 <main id="app"></main>
-<p class="foot">Memento · v26</p>
+<p class="foot">Memento · v27</p>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script>
@@ -390,11 +402,19 @@ async function makePng(p,size){
    x.save();x.translate(cx+X+w/2,cy+Y+hh/2);x.rotate(rot*Math.PI/180);x.drawImage(im,-w/2,-hh/2,w,hh);x.restore()}
   cv.toBlob(b=>{if(!b)return say('Could not make the image.');const a=h('a',{href:URL.createObjectURL(b),download:'memento-'+p.id.slice(0,6)+'.png'});document.body.append(a);a.click();a.remove()},'image/png');
  }catch(e){say('Could not save this photo: '+(e.message||'please try again'))}}
+function vidEl(p){
+ const a=p.trim_start!=null?+p.trim_start:null,b=p.trim_end!=null?+p.trim_end:null;
+ const v=h('video',{class:'vid',src:purl(p,true)+(a!=null&&b!=null?'#t='+a+','+b:''),poster:purl(p,false),controls:'',playsinline:'',preload:'metadata'});
+ if(a!=null&&b!=null){
+  v.addEventListener('loadedmetadata',()=>{if(v.currentTime<a)v.currentTime=a});
+  v.addEventListener('timeupdate',()=>{if(v.currentTime>=b-.05){v.pause();v.currentTime=a}else if(v.currentTime<a-.3)v.currentTime=a});
+  v.addEventListener('seeking',()=>{if(v.currentTime>b)v.currentTime=Math.max(a,b-.1);else if(v.currentTime<a-.3)v.currentTime=a})}
+ return v}
 async function viewer(p){
  if(p.store==='r2')await signKeys([p.path,p.thumb].filter(Boolean));
  const ov=h('div',{class:'ov view',onclick:e=>{if(e.target===ov)ov.remove()}});
  if(p.kind==='video'){
-  ov.append(h('div',{class:'vw'},h('video',{class:'vid',src:purl(p,true),poster:purl(p,false),controls:'',playsinline:'',preload:'metadata'}),h('div',{class:'cap'},linkTags(p.caption||'')),h('div',{class:'by'},'@'+(PM[p.author]||'friend')),h('div',{class:'row'},h('button',{class:'b on',onclick:()=>saveVideo(p)},'Save video'),h('button',{class:'b',onclick:()=>ov.remove()},'Close'))));
+  ov.append(h('div',{class:'vw'},vidEl(p),h('div',{class:'cap'},linkTags(p.caption||'')),h('div',{class:'by'},'@'+(PM[p.author]||'friend')),h('div',{class:'row'},h('button',{class:'b on',onclick:()=>saveVideo(p)},'Save video'),h('button',{class:'b',onclick:()=>ov.remove()},'Close'))));
   document.body.append(ov);return}
  ov.append(h('div',{class:'vw'},h('div',{class:'pol big '+fcls(p.frame||'none')},cardHead(p.frame||'none',phBox(p,false,true),p.caption||'','@'+(PM[p.author]||'friend'))),h('div',{class:'row'},h('button',{class:'b on',onclick:()=>savePop(p)},'Save'),h('button',{class:'b',onclick:()=>ov.remove()},'Close'))));
  document.body.append(ov)}
@@ -435,6 +455,25 @@ function cropPop(file,done){
   h('div',{class:'row'},h('button',{class:'b on',onclick:()=>{if(!rc)return;const ow=Math.max(1,Math.round(b.w/k)),oh=Math.max(1,Math.round(b.h/k)),oc=document.createElement('canvas');oc.width=ow;oc.height=oh;oc.getContext('2d').drawImage(rc,b.x/k,b.y/k,ow,oh,0,0,ow,oh);
    oc.toBlob(bl=>{if(!bl){note.textContent='Could not crop that photo.';return}close();done(new File([bl],'photo.jpg',{type:'image/jpeg'}))},'image/jpeg',.92)}},'Apply'),h('button',{class:'b',onclick:close},'Cancel'))]);
  im=new Image();im.onload=prep;im.onerror=()=>{note.textContent='That photo couldn’t be opened for cropping.'};im.src=url}
+function cameraModal(cb){
+ let stream=null,facing='environment';
+ const vid=h('video',{class:'camv',autoplay:'',playsinline:''});vid.muted=true;
+ const note=h('p',{class:'m',role:'status'}),phoneIn=h('input',{type:'file',accept:'image/*',capture:'environment',style:'display:none','aria-label':'Phone camera'});
+ const stop=()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}};
+ const phoneBtn=h('button',{class:'b',type:'button',style:'display:none',onclick:()=>phoneIn.click()},'Use phone camera');
+ phoneIn.onchange=()=>{const f=phoneIn.files[0];if(f){stop();m.close();cb(f)}};
+ const fail=t=>{note.textContent=t;phoneBtn.style.display='';shut.disabled=true};
+ const shut=h('button',{class:'b on shutter',type:'button','aria-label':'Take the picture',onclick:()=>{
+  if(!vid.videoWidth){note.textContent='The camera isn’t ready yet.';return}
+  const c=document.createElement('canvas');c.width=vid.videoWidth;c.height=vid.videoHeight;c.getContext('2d').drawImage(vid,0,0);
+  c.toBlob(b=>{if(!b){note.textContent='Couldn’t take the picture.';return}stop();m.close();cb(new File([b],'camera-'+Date.now()+'.jpg',{type:'image/jpeg'}))},'image/jpeg',.92)}},'Take photo');
+ async function start(){stop();note.textContent='';
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){fail('This browser can’t open the camera here. Use your phone’s camera instead.');return}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1920},height:{ideal:1920}},audio:false});vid.srcObject=stream;vid.style.transform=facing==='user'?'scaleX(-1)':'none';try{await vid.play()}catch(e){}shut.disabled=false}
+  catch(e){fail(e&&e.name==='NotAllowedError'?'Camera access is blocked. Allow the camera for this site in your browser settings, or use your phone’s camera.':'Couldn’t open the camera. You can use your phone’s camera instead.')}}
+ const flip=h('button',{class:'b',type:'button',onclick:()=>{facing=facing==='user'?'environment':'user';start()}},'Flip camera');
+ const m=modal('Take a photo',[vid,note,h('div',{class:'row'},shut,flip,phoneBtn,h('button',{class:'b',type:'button',onclick:()=>{stop();m.close()}},'Cancel')),phoneIn]);
+ start()}
 function editor(p,opts){
  const D={filter:p.filter||'n',frame:p.frame||'none',caption:p.caption||'',st:JSON.parse(JSON.stringify(p.stickers||[]))};
  let sel=-1,file=null,tmpUrl=null;
@@ -478,11 +517,16 @@ function editor(p,opts){
  let fileRow=null;
  if(opts&&opts.create){const fi=h('input',{type:'file',accept:'image/*','aria-label':'Choose a photo'});
   const cropBtn=h('button',{class:'b',type:'button',style:'display:none',onclick:()=>{if(!file)return;cropPop(file,nf=>{file=nf;if(tmpUrl)URL.revokeObjectURL(tmpUrl);tmpUrl=URL.createObjectURL(nf);const had=D.st.length;D.st=[];sel=-1;img.src=tmpUrl;draw();setTimeout(()=>{note.textContent=had?'Cropped. Your stickers were cleared, so add them again.':'Cropped.'},200)})}},'Rotate / crop');
-  const onPick=()=>{const f=fi.files[0];if(!f)return;file=f;cropBtn.style.display='';if(tmpUrl)URL.revokeObjectURL(tmpUrl);tmpUrl=URL.createObjectURL(f);
-   img.onerror=()=>{note.textContent='That photo couldn’t be opened. Try a JPG or PNG (iPhone HEIC photos may not work).';pol.style.display='none';file=null;cropBtn.style.display='none'};img.onload=()=>{note.textContent=''};
+  let devT=0;
+  const develop=()=>{if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;img.style.setProperty('--pf',F[D.filter]||'none');ph.classList.remove('dev');pol.classList.remove('slide');void pol.offsetWidth;ph.classList.add('dev');pol.classList.add('slide');clearTimeout(devT);devT=setTimeout(()=>{ph.classList.remove('dev');pol.classList.remove('slide')},5400)};
+  const useFile=f=>{if(!f)return;file=f;cropBtn.style.display='';if(tmpUrl)URL.revokeObjectURL(tmpUrl);tmpUrl=URL.createObjectURL(f);
+   img.onerror=()=>{note.textContent='That photo couldn’t be opened. Try a JPG or PNG (iPhone HEIC photos may not work).';pol.style.display='none';file=null;cropBtn.style.display='none'};img.onload=()=>{note.textContent='';develop()};
    img.src=tmpUrl;D.st=[];sel=-1;pol.style.display='';draw()};
+  const onPick=()=>useFile(fi.files[0]);
   fi.onchange=onPick;fi.addEventListener('input',onPick);
-  fileRow=h('div',{class:'row'},h('strong',{},'Choose a photo'),fi,cropBtn)}
+  const camBtn=h('button',{class:'b',type:'button',onclick:()=>cameraModal(useFile)},'Take photo');
+  fileRow=h('div',{class:'row'},h('strong',{},'Choose a photo'),fi,camBtn,cropBtn);
+  if(opts.camera)setTimeout(()=>cameraModal(useFile),80)}
  const postBtn=h('button',{class:'b on'},opts&&opts.create?'Post':'Done');
  postBtn.onclick=opts&&opts.create?async()=>{
   if(!file){note.textContent='Choose a photo first.';return}
@@ -563,7 +607,7 @@ function settingsPop(){
   ADM&&R2ON()?h('div',{class:'row'},h('button',{class:'b',onclick:()=>{m.close();migratePop()}},'Move photos to Cloudflare (admin)')):null,
   note,h('div',{class:'row'},h('button',{class:'b on',onclick:()=>m.close()},'Close'))])}
 const TOUR=[['Folders keep photos apart','Memento keeps your photos in folders, so each group of friends stays separate. “Home” shows the newest photos from every folder you can see. Tap a folder tab to open one, or “+ New folder” to start your own.'],
-['Add a photo','Tap “+ Add photo”, choose a picture, then try filters and frames and add stickers. Check the preview, write a caption, and press Post.'],
+['Add a photo','Tap “+ Add photo”, choose a picture, then try filters and frames and add stickers, or tap “Take photo” to use the camera. Check the preview, write a caption, and press Post.'],
 ['React and comment','Tap a reaction under a photo, or leave a note. You can put a sticker on a comment too, tag friends with @username, and delete your own comments with the ✕. The Notifications button shows comments, tags and invites.'],
 ['Mixtape and saving','Add songs to the mixtape bar at the bottom of the page. YouTube songs play one after another, and Shuffle mixes them. Tap “Save” on a photo to download it for Instagram, with or without the filter, stickers and frame.']];
 function showTour(){
@@ -705,33 +749,54 @@ function saveFilmPop(items,yr,name,v0,spp0){
   requestAnimationFrame(loop)}}
 const movHint=' Heads up: MOV videos play on iPhones and Macs, but some Android and Windows browsers can’t play them, so a friend may see a black screen. MP4 plays everywhere.';
 function videoModal(){
- const MAXS=30,MAXMB=250;let file=null,poster=null,dur=0,url=null,pickN=0;
- const fi=h('input',{type:'file',accept:'video/*,.mov,.mp4','aria-label':'Choose a video'}),note=h('p',{class:'m',role:'status'}),box=h('div',{}),bar=h('progress',{max:'1',value:'0',style:'width:100%;display:none'});
+ const MAXS=30,MAXMB=250;let file=null,poster=null,dur=0,url=null,pickN=0,trimOn=false,start=0,L=0;
+ const fi=h('input',{type:'file',accept:'video/*,.mov,.mp4','aria-label':'Choose a video'}),note=h('p',{class:'m',role:'status'}),box=h('div',{}),tlBox=h('div',{}),bar=h('progress',{max:'1',value:'0',style:'width:100%;display:none'});
  const cap=mentionable(h('input',{placeholder:'Caption',maxlength:'140','aria-label':'Caption',style:'width:100%'}));
  const post=h('button',{class:'b on',disabled:''},'Post'),info=h('p',{class:'hint'});
  const close=()=>{if(url)URL.revokeObjectURL(url);m.close()};
- const pick=()=>{const f=fi.files[0];if(!f)return;file=null;poster=null;dur=0;post.disabled=true;box.replaceChildren();const my=++pickN;
+ const fmt=t=>{t=Math.max(0,Math.round(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+ // grab a cover picture from the video at time t
+ const grab=(v,t)=>new Promise(res=>{let done=false;const fin=b=>{if(done)return;done=true;v.removeEventListener('seeked',on);res(b)};
+  const on=()=>{try{const sc=Math.min(1,640/Math.max(v.videoWidth||1,v.videoHeight||1)),c=document.createElement('canvas');c.width=Math.max(1,Math.round((v.videoWidth||1)*sc));c.height=Math.max(1,Math.round((v.videoHeight||1)*sc));c.getContext('2d').drawImage(v,0,0,c.width,c.height);c.toBlob(b=>fin(b),'image/jpeg',.75)}catch(e){fin(null)}};
+  v.addEventListener('seeked',on);setTimeout(()=>fin(null),4500);if(Math.abs((v.currentTime||0)-t)<.01)t+=.05;v.currentTime=t});
+ const pick=()=>{const f=fi.files[0];if(!f)return;file=null;poster=null;dur=0;trimOn=false;post.disabled=true;box.replaceChildren();tlBox.replaceChildren();const my=++pickN;
   const ct=vType(f);info.textContent=f.name+' · '+(f.type||'unknown type')+' · '+(f.size/1e6).toFixed(1)+' MB';
   if(!['video/mp4','video/quicktime','video/webm'].includes(ct)){note.textContent='That video format isn’t supported. Use MP4 or MOV.';return}
   if(f.size>MAXMB*1e6){note.textContent='That video is '+Math.round(f.size/1e6)+' MB, and the limit is '+MAXMB+' MB. Try a shorter clip or a lower quality setting on your camera.';return}
   if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);note.textContent='Checking your video…';
   let decided=false;
   const fallback=why=>{if(decided||my!==pickN)return;decided=true;const c=document.createElement('canvas');c.width=640;c.height=360;const g=c.getContext('2d');g.fillStyle='#1B1418';g.fillRect(0,0,640,360);g.fillStyle='#F4EDE0';g.beginPath();g.moveTo(270,110);g.lineTo(270,250);g.lineTo(390,180);g.closePath();g.fill();
-   c.toBlob(b=>{poster=b;file=f;dur=0;note.textContent=why+' It can still be posted (up to '+MAXMB+' MB), but I can’t check its length, so please keep it short.'+(ct==='video/quicktime'?movHint:'');post.disabled=false},'image/jpeg',.8)};
+   c.toBlob(b=>{poster=b;file=f;dur=0;note.textContent=why+' It can still be posted (up to '+MAXMB+' MB), but I can’t check its length or let you choose a part, so please keep it short.'+(ct==='video/quicktime'?movHint:'');post.disabled=false},'image/jpeg',.8)};
   const v=h('video',{src:url,controls:'',playsinline:'',preload:'auto',style:'width:100%;max-height:45vh;background:#000;border-radius:8px'});v.muted=true;
   v.onerror=()=>fallback('This browser can’t preview that video (this happens with some iPhone videos).');
-  v.onloadedmetadata=()=>{dur=v.duration;if(!isFinite(dur)||dur<=0){fallback('I couldn’t read how long that video is.');return}
-   if(dur>MAXS+.5){decided=true;note.textContent='That video is '+Math.round(dur)+' seconds. Videos can be up to '+MAXS+' seconds.';return}
-   v.currentTime=Math.min(.5,dur/2)};
-  v.onseeked=()=>{if(poster||decided||my!==pickN)return;decided=true;try{const sc=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(v.videoWidth*sc));c.height=Math.max(1,Math.round(v.videoHeight*sc));c.getContext('2d').drawImage(v,0,0,c.width,c.height);
-   c.toBlob(b=>{if(!b){decided=false;fallback('Couldn’t make a cover picture from that video.');return}poster=b;file=f;note.textContent=Math.round(dur)+' seconds · '+(f.size/1e6).toFixed(1)+' MB. Ready to post.'+(ct==='video/quicktime'?movHint:'');post.disabled=false},'image/jpeg',.75)}catch(e){decided=false;fallback('Couldn’t make a cover picture from that video.')}};
+  v.onloadedmetadata=async()=>{if(decided||my!==pickN)return;dur=v.duration;if(!isFinite(dur)||dur<=0){fallback('I couldn’t read how long that video is.');return}
+   trimOn=dur>MAXS+.5;L=trimOn?MAXS:dur;start=0;
+   const b=await grab(v,Math.min(.5,L/2));if(decided||my!==pickN)return;if(!b){fallback('Couldn’t make a cover picture from that video.');return}
+   decided=true;poster=b;file=f;
+   note.textContent=(trimOn?'Your video is '+fmt(dur)+' long. Drag the box to choose which '+MAXS+' seconds to share.':Math.round(dur)+' seconds · '+(f.size/1e6).toFixed(1)+' MB. Ready to post.')+(ct==='video/quicktime'?movHint:'');post.disabled=false;
+   if(trimOn)timeline(v,my)};
   box.append(v);setTimeout(()=>fallback('This browser is taking too long to preview that video.'),6000)};
+ function timeline(v,my){
+  const strip=h('div',{class:'tstrip'}),win=h('div',{class:'twin','aria-hidden':'true'}),lab=h('p',{class:'hint',role:'status'}),rng=h('input',{type:'range',min:'0',max:String(Math.max(0,dur-L)),step:'0.1',value:'0','aria-label':'Where your clip starts'});
+  const upd=()=>{win.style.left=(start/dur*100)+'%';win.style.width=(L/dur*100)+'%';rng.value=String(start);lab.textContent='Your clip: '+fmt(start)+' to '+fmt(start+L)+' ('+Math.round(L)+' seconds) of '+fmt(dur)};
+  const preview=()=>{try{v.currentTime=start}catch(e){}};
+  const commit=async()=>{if(my!==pickN)return;const b=await grab(v,start+Math.min(.5,L/2));if(b&&my===pickN)poster=b};
+  rng.oninput=()=>{start=+rng.value;upd();preview()};rng.onchange=commit;
+  let drag=null;win.onpointerdown=e=>{e.preventDefault();win.setPointerCapture(e.pointerId);drag={x:e.clientX,s:start}};
+  win.onpointermove=e=>{if(!drag)return;const w=strip.getBoundingClientRect().width||1;start=Math.min(dur-L,Math.max(0,drag.s+(e.clientX-drag.x)/w*dur));upd()};
+  win.onpointerup=()=>{if(!drag)return;drag=null;preview();commit()};
+  v.ontimeupdate=()=>{if(v.currentTime>=start+L){v.pause();v.currentTime=start}else if(v.currentTime<start-.3)v.currentTime=start};
+  strip.append(win);tlBox.replaceChildren(strip,rng,lab);upd();
+  // little pictures along the timeline (skipped quietly if the browser can't make them)
+  (async()=>{try{const tv=document.createElement('video');tv.muted=true;tv.preload='auto';tv.src=url;await new Promise((ok,no)=>{tv.onloadeddata=ok;tv.onerror=no;setTimeout(no,4000)});
+   for(let i=0;i<8;i++){if(my!==pickN)return;const b=await grab(tv,dur*(i+.5)/8);if(!b)break;strip.insertBefore(h('img',{class:'tth',src:URL.createObjectURL(b),alt:''}),win)}}catch(e){}})()}
  fi.onchange=pick;fi.addEventListener('input',pick);
  post.onclick=async()=>{if(!file||!poster)return;post.disabled=true;bar.style.display='';bar.value=0;note.textContent='Uploading… keep this page open.';
   try{const vo=await mediaUploadBig(file,cur,x=>{bar.value=x*.95;note.textContent='Uploading… '+Math.round(x*100)+'%. Keep this page open.'}),po=await mediaUpload(poster,cur,'poster');
-   const rr=await SB.from('posts').insert({folder_id:cur,path:vo.key,thumb:po.key,kind:'video',store:'r2',duration:dur?Math.round(dur):null,caption:cap.value.trim(),filter:'n',frame:'none',stickers:[]});if(rr.error)throw rr.error;
+   const trim=trimOn?{trim_start:Math.round(start*100)/100,trim_end:Math.round((start+L)*100)/100}:{};
+   const rr=await SB.from('posts').insert({folder_id:cur,path:vo.key,thumb:po.key,kind:'video',store:'r2',duration:trimOn?Math.round(L):(dur?Math.round(dur):null),caption:cap.value.trim(),filter:'n',frame:'none',stickers:[],...trim});if(rr.error)throw rr.error;
    close();msg='';await loadFolders();render()}catch(e){note.textContent=friendly(e);post.disabled=false;bar.style.display='none'}};
- const m=modal('New video',[h('p',{class:'hint'},'Short clips only: up to '+MAXS+' seconds and '+MAXMB+' MB. MP4 and MOV both work.'),h('div',{class:'row'},fi),info,box,note,cap,bar,h('div',{class:'row'},post,h('button',{class:'b',onclick:close},'Cancel'))])}
+ const m=modal('New video',[h('p',{class:'hint'},'Share up to '+MAXS+' seconds. If your video is longer, you choose which part. MP4 and MOV both work, up to '+MAXMB+' MB.'),h('div',{class:'row'},fi),info,box,tlBox,note,cap,bar,h('div',{class:'row'},post,h('button',{class:'b',onclick:close},'Cancel'))])}
 async function migratePop(){
  const body=h('div',{}),m=modal('Move photos to Cloudflare',[body]),note=h('p',{class:'m',role:'status'}),bar=h('progress',{max:'1',value:'0',style:'width:100%'});
  let running=false,stopReq=false,cleanArmed=false;const seen=new Set();
@@ -784,6 +849,14 @@ async function recapPop(){
    :h('p',{class:'hint'},'No photos in '+yr+' yet. Pick another year, or post something!'),
    h('div',{class:'row'},h('button',{class:'b on',onclick:()=>m.close()},'Close'))])}
  draw()}
+function reactorsPop(p){
+ const rows=p.reactions||[],body=h('div',{});
+ const groups=RX.map(([k,em,lab])=>[em,lab,rows.filter(r=>r.kind===k)]).filter(g=>g[2].length);
+ const name=id=>(id===(U&&U.id)?'You':'@'+(PM[id]||'a friend'));
+ const m=modal('Who reacted',[body]);
+ fill(body,[h('p',{class:'hint'},rows.length+(rows.length===1?' reaction':' reactions')),
+  groups.length?groups.map(([em,lab,list])=>h('div',{class:'rxg'},h('h4',{},em+' '+lab+' · '+list.length),h('p',{},list.map(r=>name(r.user_id)).join(', ')))):h('p',{class:'hint'},'No reactions yet.'),
+  h('div',{class:'row'},h('button',{class:'b on',onclick:()=>m.close()},'Close'))])}
 function postCard(p,home){
  const own=p.author===U.id;
  const ci=el('c'+p.id,()=>mentionable(h('input',{placeholder:'Leave a note…','aria-label':'Comment'})));
@@ -798,7 +871,7 @@ function postCard(p,home){
    mineC?h('button',{class:'x cx','aria-label':ar?'Tap again to delete your comment':'Delete your comment',onclick:()=>{if(ar)act(()=>SB.from('comments').delete().eq('id',c.id));else{armed='c'+c.id;render()}}},ar?'Sure?':'✕'):null)});
  const stkBtn=h('button',{class:'b',type:'button','aria-label':'Add a sticker to your comment',onclick:()=>pickSticker(path=>{CS[p.id]=path;render()})},CS[p.id]?h('img',{class:'cs sm',src:pub('stickers',CS[p.id]),alt:'Chosen sticker'}):'Sticker');
  return h('article',{class:'pol '+fcls(p.kind==='video'?'none':(p.frame||'none')),style:'--r:'+tilt(p.id)+'deg'},cardHead(p.kind==='video'?'none':(p.frame||'none'),phBox(p),p.caption||'','@'+(PM[p.author]||'friend')+(home?' · '+((folders.find(x=>x.id===p.folder_id)||{}).name||''):'')),
-  h('div',{class:'row rxr'},rx),
+  h('div',{class:'row rxr'},rx,(p.reactions||[]).length?h('button',{class:'x rxwho',type:'button',onclick:()=>reactorsPop(p)},'See who reacted ('+p.reactions.length+')'):null),
   h('div',{class:'row'},h('button',{class:'b',onclick:()=>p.kind==='video'?saveVideo(p):savePop(p)},'Save'),home&&h('button',{class:'b',onclick:()=>openFolder(p.folder_id)},'Open folder'),own&&p.kind!=='video'&&h('button',{class:'b',onclick:()=>editor(p)},'Edit'),(own||ADM)&&h('button',{class:'b',onclick:del},armed===p.id?'Sure?':'Delete')),
   cms.length?cms:(GUEST?null:h('p',{class:'hint'},'No comments yet. Be the first!')),
   GUEST?null:h('div',{class:'row'},stkBtn,CS[p.id]?h('button',{class:'x','aria-label':'Remove the chosen sticker',onclick:()=>{delete CS[p.id];render()}},'×'):null,ci,h('button',{class:'b',onclick:send},'Post')))}
@@ -827,7 +900,7 @@ function app(){
  const out=[tabsRow(),h('p',{class:'m',role:'status'},msg)];
  if(!f){out.push(h('div',{class:'board'},h('div',{class:'empty'},'No folders yet. Tap “+ New folder” above to make your first one.')));return out}
  out.push(h('div',{class:'row'},h('span',{},h('strong',{},'Members: '),f.members.map(m=>'@'+(PM[m.user_id]||'friend')).join(', ')),
-  isMem&&h('button',{class:'b on',onclick:()=>editor({filter:'n',frame:'none',caption:'',stickers:[],created_at:new Date().toISOString()},{create:true})},'+ Add photo'),isMem&&R2ON()?h('button',{class:'b on',onclick:videoModal},'+ Add video'):null,
+  isMem&&h('button',{class:'b on',onclick:()=>editor({filter:'n',frame:'none',caption:'',stickers:[],created_at:new Date().toISOString()},{create:true})},'+ Add photo'),isMem&&h('button',{class:'b on',onclick:()=>editor({filter:'n',frame:'none',caption:'',stickers:[],created_at:new Date().toISOString()},{create:true,camera:true})},'Take photo'),isMem&&R2ON()?h('button',{class:'b on',onclick:videoModal},'+ Add video'):null,
   h('button',{class:'b',onclick:recapPop},'Year recap'),(owner||ADM)&&h('button',{class:'b',onclick:folderOptions},'Folder options')));
  if(!isMem)out.push(h('p',{class:'m'},'You can look, react and comment. Ask the folder’s creator to invite you to add photos.'));
  out.push(h('div',{class:'board'},posts.length?posts.map(p=>{try{return postCard(p)}catch(e){return h('div',{class:'m'},'Could not show a photo: '+e.message)}}):h('div',{class:'empty'},noPhotosMsg())));
