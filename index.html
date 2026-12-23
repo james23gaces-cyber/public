@@ -192,13 +192,24 @@ html[data-skin="aero"][data-theme="dark"] .b.on,html[data-skin="aero"]:not([data
 .twin{position:absolute;top:0;bottom:0;border:3px solid #F4B63E;border-radius:6px;background:rgba(244,182,62,.18);cursor:grab;box-sizing:border-box;touch-action:none}
 .rxwho{font-size:16px;text-decoration:underline;min-height:36px}
 .rxg h4{margin:8px 0 2px}
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;background:var(--rose);font-weight:700;flex:none;vertical-align:middle;margin-right:6px}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.who{background:none;border:none;color:var(--bt);font:inherit;font-weight:700;cursor:pointer;padding:0;text-decoration:underline dotted;text-underline-offset:3px}
+.hdr{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}.hdr .who{color:var(--hon);text-decoration:none}
+.rxp{display:inline-flex;align-items:center;margin:2px 10px 2px 0}.rxl{display:flex;flex-wrap:wrap}
+.mem{display:inline-flex;flex-wrap:wrap;align-items:center}
+.cmh{display:inline-flex;align-items:center}
+.phead{display:flex;gap:14px;align-items:center}.pbio{margin:8px 0}
+.tag{cursor:pointer}
+.by{display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+textarea{font-family:inherit;font-size:18px;color:var(--ink);border:2px solid var(--berry);border-radius:14px;background:var(--card);padding:8px 12px;width:100%;box-sizing:border-box;resize:vertical}
 </style>
 </head>
 <body>
 <header><h1>Memento</h1><div id="me"></div></header>
 <div id="ban" role="status"></div>
 <main id="app"></main>
-<p class="foot">Memento · v28</p>
+<p class="foot">Memento · v29</p>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script>
@@ -226,7 +237,7 @@ function cardHead(fr,ph,capText,byText){
  if(!f)return [...fdEls(fr),ph,h('div',{class:'cap'},ct),h('div',{class:'by'},byText)];
  const c=f.cap,w=f.win;
  return [h('div',{class:'fcard',style:'--ar:'+f.ar+';--wx:'+w[0]+'%;--wy:'+w[1]+'%;--ww:'+w[2]+'%;--wh:'+w[3]+'%;--cx:'+c[0]+'%;--cy:'+c[1]+'%;--cw:'+c[2]+'%;--ch:'+c[3]+'%;--fbg:'+f.bgc+';--fcol:'+f.col+';--fcb:'+(f.bg||'transparent')+';--fbc:'+(f.bc||'transparent')+';--fs:'+(f.fs||5.4)},ph,h('img',{class:'fo',src:f.src,alt:'',draggable:'false'}),h('div',{class:'fcap'},ct)),h('div',{class:'by'},byText)]}
-let VIEW='home',PG=20,HPG=20,HAS_MORE=false,NT={items:[],seen:null,unseen:0},GUEST=false,OPEN=new Set(),PM={},U=null,ADM=false,folders=[],cur=null,posts=[],tracks=[],stk=[],sel=null,msg='',armed='';
+let PR={},UID={},VIEW='home',PG=20,HPG=20,HAS_MORE=false,NT={items:[],seen:null,unseen:0},GUEST=false,OPEN=new Set(),PM={},U=null,ADM=false,folders=[],cur=null,posts=[],tracks=[],stk=[],sel=null,msg='',armed='';
 const EL={},el=(k,f)=>EL[k]||(EL[k]=f());
 const say=m=>{msg=m;render()};
 const tilt=id=>{let n=0;for(const c of id)n=(n*31+c.charCodeAt(0))%97;return (n%9)-4};
@@ -283,8 +294,8 @@ function modal(title,kids){const ov=h('div',{class:'ov'}),box=h('div',{class:'ed
 const act=async f=>{try{const r=await f();if(r&&r.error)throw r.error;msg='';armed='';await loadFolders()}catch(e){msg=friendly(e)}render()};
 async function boot(){try{await loadFolders()}catch(e){msg=friendly(e)}if(!GUEST){loadNotifs();setTimeout(maybeTour,600)}}
 async function loadFolders(){
- const pr=await SB.from('profiles').select('id,username,is_admin');if(pr.error)throw pr.error;
- PM={};(pr.data||[]).forEach(x=>{PM[x.id]=x.username;if(x.id===U.id)ADM=x.is_admin});
+ let pr=await SB.from('profiles').select('id,username,is_admin,display_name,bio,avatar,joined_at');if(pr.error)pr=await SB.from('profiles').select('id,username,is_admin');if(pr.error)throw pr.error;
+ PM={};PR={};UID={};(pr.data||[]).forEach(x=>{PM[x.id]=x.username;UID[x.username]=x.id;PR[x.id]={u:x.username,d:x.display_name||'',b:x.bio||'',a:x.avatar||'',j:x.joined_at||''};if(x.id===U.id)ADM=x.is_admin});
  const r=await SB.from('folders').select('id,name,creator,is_public,is_private,members(user_id)').order('created_at');if(r.error)throw r.error;
  folders=r.data||[];if(!folders.find(f=>f.id===cur))cur=folders[0]?.id||null;
  const s=await SB.from('stickers').select('*').order('created_at');if(s.error)throw s.error;stk=s.data||[];
@@ -415,9 +426,9 @@ async function viewer(p){
  if(p.store==='r2')await signKeys([p.path,p.thumb].filter(Boolean));
  const ov=h('div',{class:'ov view',onclick:e=>{if(e.target===ov)ov.remove()}});
  if(p.kind==='video'){
-  ov.append(h('div',{class:'vw'},vidEl(p),h('div',{class:'cap'},linkTags(p.caption||'')),h('div',{class:'by'},'@'+(PM[p.author]||'friend')),h('div',{class:'row'},h('button',{class:'b on',onclick:()=>saveVideo(p)},'Save video'),h('button',{class:'b',onclick:()=>ov.remove()},'Close'))));
+  ov.append(h('div',{class:'vw'},vidEl(p),h('div',{class:'cap'},linkTags(p.caption||'')),h('div',{class:'by'},byN(p.author)),h('div',{class:'row'},h('button',{class:'b on',onclick:()=>saveVideo(p)},'Save video'),h('button',{class:'b',onclick:()=>ov.remove()},'Close'))));
   document.body.append(ov);return}
- ov.append(h('div',{class:'vw'},h('div',{class:'pol big '+fcls(p.frame||'none')},cardHead(p.frame||'none',phBox(p,false,true),p.caption||'','@'+(PM[p.author]||'friend'))),h('div',{class:'row'},h('button',{class:'b on',onclick:()=>savePop(p)},'Save'),h('button',{class:'b',onclick:()=>ov.remove()},'Close'))));
+ ov.append(h('div',{class:'vw'},h('div',{class:'pol big '+fcls(p.frame||'none')},cardHead(p.frame||'none',phBox(p,false,true),p.caption||'',byN(p.author))),h('div',{class:'row'},h('button',{class:'b on',onclick:()=>savePop(p)},'Save'),h('button',{class:'b',onclick:()=>ov.remove()},'Close'))));
  document.body.append(ov)}
 async function reloadStk(){const r=await SB.from('stickers').select('*').order('created_at');if(!r.error)stk=r.data||[]}
 function cropResize(b,corner,pt,ratio,cw,ch){
@@ -429,10 +440,10 @@ function cropResize(b,corner,pt,ratio,cw,ch){
  if(ratio&&hh>(sy<0?fy:ch-fy)){hh=sy<0?fy:ch-fy;w=hh*ratio}
  return {x:sx<0?fx-w:fx,y:sy<0?fy-hh:fy,w,h:hh}}
 function cropFit(ratio,cw,ch){let w=cw,hh=ch;if(ratio){if(cw/ch>ratio){hh=ch;w=ch*ratio}else{w=cw;hh=cw/ratio}}return {x:(cw-w)/2,y:(ch-hh)/2,w,h:hh}}
-function cropPop(file,done){
+function cropPop(file,done,o){
  const cv=h('canvas',{class:'cropcv'}),x=cv.getContext('2d'),note=h('p',{class:'m',role:'status'});
- let im=null,rc=null,rot=0,k=1,b={x:0,y:0,w:0,h:0},ratio=null,drag=null;const url=URL.createObjectURL(file);
- const rbtns=[['Free',null],['Square',1],['4:5',4/5],['9:16',9/16]].map(([l,r])=>{const el=h('button',{class:'b'+(r===null?' on':''),type:'button',onclick:()=>{ratio=r;rbtns.forEach(z=>z.classList.remove('on'));el.classList.add('on');b=cropFit(ratio,cv.width,cv.height);paint()}},l);return el});
+ let im=null,rc=null,rot=0,k=1,b={x:0,y:0,w:0,h:0},ratio=(o&&o.ratio)||null,drag=null;const url=URL.createObjectURL(file);
+ const rbtns=[['Free',null],['Square',1],['4:5',4/5],['9:16',9/16]].map(([l,r])=>{const el=h('button',{class:'b'+(r===ratio?' on':''),type:'button',onclick:()=>{ratio=r;rbtns.forEach(z=>z.classList.remove('on'));el.classList.add('on');b=cropFit(ratio,cv.width,cv.height);paint()}},l);return el});
  function prep(){const sc=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),w=im.naturalWidth*sc,hh=im.naturalHeight*sc,sw=rot%180!==0;
   rc=document.createElement('canvas');rc.width=Math.round(sw?hh:w);rc.height=Math.round(sw?w:hh);
   const r=rc.getContext('2d');r.translate(rc.width/2,rc.height/2);r.rotate(rot*Math.PI/180);r.drawImage(im,-w/2,-hh/2,w,hh);
@@ -608,13 +619,14 @@ function settingsPop(){
  draw();
  const pw=h('input',{type:'password',placeholder:'New password (6+ characters)',autocomplete:'new-password','aria-label':'New password'});
  const m=modal('Settings',[h('h4',{},'Theme'),sk,h('h4',{},'Brightness'),tb,bh,
+  GUEST?null:h('div',{class:'row'},h('button',{class:'b',onclick:()=>{m.close();editProfilePop()}},'My profile')),
   GUEST?null:[h('h4',{},'Change password'),h('div',{class:'row'},pw,h('button',{class:'b on',onclick:async()=>{if(pw.value.length<6){note.textContent='Use at least 6 characters.';return}const r=await SB.auth.updateUser({password:pw.value});if(r.error)note.textContent=friendly(r.error);else{note.textContent='Password changed.';pw.value=''}}},'Change'))],
   GUEST?null:h('div',{class:'row'},h('button',{class:'b',onclick:()=>{m.close();showTour()}},'Show the welcome tour')),
   ADM&&R2ON()?h('div',{class:'row'},h('button',{class:'b',onclick:()=>{m.close();migratePop()}},'Move photos to Cloudflare (admin)')):null,
   note,h('div',{class:'row'},h('button',{class:'b on',onclick:()=>m.close()},'Close'))])}
 const TOUR=[['Folders keep photos apart','Memento keeps your photos in folders, so each group of friends stays separate. “Home” shows the newest photos from every folder you can see. Tap a folder tab to open one, or “+ New folder” to start your own.'],
 ['Add a photo','Tap “+ Add photo”, choose a picture, then try filters and frames and add stickers, or tap “Take photo” to use the camera. Check the preview, write a caption, and press Post.'],
-['React and comment','Tap a reaction under a photo, or leave a note. You can put a sticker on a comment too, tag friends with @username, and delete your own comments with the ✕. The Notifications button shows comments, tags and invites.'],
+['React and comment','Tap a reaction under a photo, or leave a note. You can put a sticker on a comment too, tag friends with @username, and delete your own comments with the ✕. The Notifications button shows comments, tags and invites. Tap anyone’s name or picture to see their profile, and set up yours in Settings.'],
 ['Mixtape and saving','Add songs to the mixtape bar at the bottom of the page. YouTube songs play one after another, and Shuffle mixes them. Tap “Save” on a photo to download it for Instagram, with or without the filter, stickers and frame.']];
 function showTour(){
  let i=0;const body=h('div',{}),m=modal('Welcome to Memento',[body]);
@@ -624,7 +636,7 @@ function showTour(){
 function maybeTour(){let seen='';try{seen=localStorage.getItem('memento_tour')}catch(e){}if(!seen&&!GUEST&&U)showTour()}
 function noPhotosMsg(){const f=folders.find(x=>x.id===cur);return GUEST?'No photos here yet. Check back soon.':(f&&f.members.some(m=>m.user_id===U.id)?['No photos yet.',h('br'),'Tap “+ Add photo” to pin the first one.']:'No photos yet. Members of this folder can add some.')}
 function linkTags(t){if(!t)return '';const names=new Set(Object.values(PM)),me=(U&&PM[U.id]||'').toLowerCase();
- return String(t).split(/(@[a-z0-9_]{3,20})/gi).map(x=>/^@[a-z0-9_]{3,20}$/i.test(x)&&names.has(x.slice(1).toLowerCase())?h('span',{class:'tag'+(x.slice(1).toLowerCase()===me?' me':'')},x):x)}
+ return String(t).split(/(@[a-z0-9_]{3,20})/gi).map(x=>/^@[a-z0-9_]{3,20}$/i.test(x)&&names.has(x.slice(1).toLowerCase())?h('span',{class:'tag'+(x.slice(1).toLowerCase()===me?' me':''),onclick:()=>{const uid=UID[x.slice(1).toLowerCase()];if(uid)profilePop(uid)}},x):x)}
 function mentionable(inp){
  let box=null;const close=()=>{if(box){box.remove();box=null}};
  const upd=()=>{const v=inp.value,pos=inp.selectionStart==null?v.length:inp.selectionStart,m=v.slice(0,pos).match(/@([a-z0-9_]*)$/i);
@@ -663,7 +675,7 @@ async function notifPop(){
  const txt=i=>i.k==='invite'?'You were added to the folder “'+i.name+'”.':'@'+(PM[i.by]||'friend')+(i.k==='comment'?' commented on your photo: ':(i.cap?' tagged you in a caption: ':' tagged you in a comment: '))+'“'+String(i.text||'').slice(0,80)+'”';
  function draw(){const list=NT.items.filter(i=>mode==='all'||i.k==='tag');
   fill(body,[h('div',{class:'row'},h('button',{class:'b'+(mode==='all'?' on':''),onclick:()=>{mode='all';draw()}},'All'),h('button',{class:'b'+(mode==='tag'?' on':''),onclick:()=>{mode='tag';draw()}},'Tags of me')),
-   list.length?list.map(i=>h('button',{class:'nt'+(new Date(i.at)>sd?' new':''),onclick:()=>{m.close();if(i.folder)openFolder(i.folder)}},h('span',{class:'nd'}),h('span',{},txt(i),h('small',{},ago(i.at))))):h('p',{class:'hint'},mode==='all'?'Nothing yet. You’ll see comments on your photos, tags and folder invites here.':'Nobody has tagged you yet.'),
+   list.length?list.map(i=>h('button',{class:'nt'+(new Date(i.at)>sd?' new':''),onclick:()=>{m.close();if(i.folder)openFolder(i.folder)}},h('span',{class:'nd'}),i.by?avatar(i.by,24):null,h('span',{},txt(i),h('small',{},ago(i.at))))):h('p',{class:'hint'},mode==='all'?'Nothing yet. You’ll see comments on your photos, tags and folder invites here.':'Nobody has tagged you yet.'),
    h('div',{class:'row'},h('button',{class:'b on',onclick:()=>m.close()},'Close'))])}
  draw();
  try{await SB.from('user_state').upsert({user_id:U.id,seen_at:new Date().toISOString()},{onConflict:'user_id'});NT.unseen=0;updBell()}catch(e){}}
@@ -855,13 +867,56 @@ async function recapPop(){
    :h('p',{class:'hint'},'No photos in '+yr+' yet. Pick another year, or post something!'),
    h('div',{class:'row'},h('button',{class:'b on',onclick:()=>m.close()},'Close'))])}
  draw()}
+const avUrl=p=>SB.storage.from('avatars').getPublicUrl(p).data.publicUrl;
+function avatar(id,size){const r=PR[id]||{},nm=r.u||'?',el=h('span',{class:'av','aria-hidden':'true',style:'width:'+size+'px;height:'+size+'px;font-size:'+Math.round(size*.46)+'px'});
+ if(r.a)el.append(h('img',{src:avUrl(r.a),alt:'',loading:'lazy'}));
+ else{let n=0;for(const c of nm)n=(n*31+c.charCodeAt(0))%360;el.style.background='hsl('+n+' 45% 80%)';el.style.color='#3A2A2A';el.textContent=nm.charAt(0).toUpperCase()}
+ return el}
+const byN=(id,extra)=>[avatar(id,22),h('button',{class:'who',type:'button',onclick:()=>profilePop(id)},'@'+(PM[id]||'friend')),extra?' · '+extra:''];
+async function setAvatar(file){
+ const im=await new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(file);i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>no(new Error('That picture couldn’t be opened.'));i.src=u});
+ const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),sz=Math.min(im.naturalWidth,im.naturalHeight);x.drawImage(im,(im.naturalWidth-sz)/2,(im.naturalHeight-sz)/2,sz,sz,0,0,256,256);
+ const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));if(!blob)throw new Error('Could not make the picture.');
+ const path=U.id+'/'+Date.now()+'.jpg',old=PR[U.id]&&PR[U.id].a;
+ const up=await SB.storage.from('avatars').upload(path,blob,{contentType:'image/jpeg'});if(up.error)throw up.error;
+ const r=await SB.from('profiles').update({avatar:path}).eq('id',U.id);if(r.error){try{await SB.storage.from('avatars').remove([path])}catch(e){}throw r.error}
+ if(old){try{await SB.storage.from('avatars').remove([old])}catch(e){}}
+ PR[U.id].a=path}
+async function removeAvatar(id){const old=PR[id]&&PR[id].a,r=await SB.from('profiles').update({avatar:null}).eq('id',id);if(r.error)throw r.error;if(old){try{await SB.storage.from('avatars').remove([old])}catch(e){}}PR[id].a=''}
+async function profilePop(id){
+ const r=PR[id];if(!r)return;const own=!!(U&&U.id===id);
+ const body=h('div',{}),m=modal('Profile',[body]);
+ const head=()=>[h('div',{class:'phead'},avatar(id,96),h('div',{},h('h3',{style:'margin:0'},r.d||('@'+r.u)),r.d?h('div',{class:'hint'},'@'+r.u):null,r.j?h('div',{class:'hint'},'Joined '+new Date(r.j).toLocaleDateString(undefined,{month:'long',year:'numeric'})):null)),r.b?h('p',{class:'pbio'},linkTags(r.b)):null];
+ const acts=()=>h('div',{class:'row'},own?h('button',{class:'b on',onclick:()=>{m.close();editProfilePop()}},'Edit profile'):null,(ADM&&!own&&r.a)?h('button',{class:'b',onclick:async()=>{try{await removeAvatar(id);m.close();render()}catch(e){fill(body,[head(),h('p',{class:'m'},friendly(e)),acts()])}}},'Remove picture (admin)'):null,h('button',{class:'b',onclick:()=>m.close()},'Close'));
+ fill(body,[head(),h('p',{class:'hint'},'Loading…')]);
+ try{
+  const [cp,cv,cf,gl]=await Promise.all([SB.from('posts').select('id',{count:'exact',head:true}).eq('author',id).eq('kind','photo'),SB.from('posts').select('id',{count:'exact',head:true}).eq('author',id).eq('kind','video'),SB.from('members').select('folder_id',{count:'exact',head:true}).eq('user_id',id),SB.from('posts').select('*').eq('author',id).order('created_at',{ascending:false}).limit(24)]);
+  const list=gl.data||[];await signPosts(list);
+  const n1=cp.count||0,n2=cv.count||0,n3=cf.count||0;
+  fill(body,[head(),h('p',{},n1+(n1===1?' photo':' photos')+' · '+n2+(n2===1?' video':' videos')+' · in '+n3+(n3===1?' folder':' folders')),
+   list.length?[h('h4',{},'Recent posts'),h('div',{class:'rtiles'},list.map(p=>h('button',{class:'rtile',type:'button','aria-label':'Open post',onclick:()=>viewer({...p,comments:[],reactions:[]})},h('img',{src:purl(p,false),alt:p.caption||'Post',loading:'lazy'}),h('span',{},p.kind==='video'?'▶ '+fmtDur(p.duration):''))))]:h('p',{class:'hint'},'Nothing to show here yet.'),acts()])
+ }catch(e){fill(body,[head(),h('p',{class:'m'},friendly(e)),acts()])}}
+function editProfilePop(){
+ if(!U||GUEST||!PR[U.id])return;const me=PR[U.id];
+ const pv=h('div',{class:'row'},avatar(U.id,84)),note=h('p',{class:'m',role:'status'});
+ const redraw=()=>{pv.replaceChildren(avatar(U.id,84));render()};
+ const dn=h('input',{value:me.d,maxlength:'30',placeholder:'Display name (optional)','aria-label':'Display name'});
+ const bio=h('textarea',{maxlength:'150',rows:'3',placeholder:'A short bio (optional)','aria-label':'Bio'});bio.value=me.b;
+ const cnt=h('span',{class:'hint'}),upd=()=>{cnt.textContent=bio.value.length+'/150'};bio.oninput=upd;upd();
+ const fi=h('input',{type:'file',accept:'image/*','aria-label':'Choose a profile picture'});
+ const doCrop=f=>cropPop(f,async blob=>{note.textContent='Saving your picture…';try{await setAvatar(blob);note.textContent='Picture saved.';redraw()}catch(e){note.textContent=friendly(e)}},{ratio:1});
+ fi.onchange=()=>{const f=fi.files[0];if(f)doCrop(f);fi.value=''};
+ const m=modal('My profile',[h('p',{class:'hint'},'@'+me.u+' · your username can’t be changed.'),pv,
+  h('div',{class:'row'},fi,h('button',{class:'b',type:'button',onclick:()=>cameraModal(doCrop)},'Take photo'),h('button',{class:'b',type:'button',onclick:async()=>{try{await removeAvatar(U.id);note.textContent='Picture removed.';redraw()}catch(e){note.textContent=friendly(e)}}},'Remove picture')),
+  h('h4',{},'Display name'),dn,h('h4',{},'Bio'),bio,cnt,note,
+  h('div',{class:'row'},h('button',{class:'b on',onclick:async()=>{try{const r=await SB.from('profiles').update({display_name:dn.value.trim()||null,bio:bio.value.trim()||null}).eq('id',U.id);if(r.error)throw r.error;PR[U.id].d=dn.value.trim();PR[U.id].b=bio.value.trim();m.close();render()}catch(e){note.textContent=friendly(e)}}},'Save'),h('button',{class:'b',onclick:()=>m.close()},'Close'))])}
 function reactorsPop(p){
  const rows=p.reactions||[],body=h('div',{});
  const groups=RX.map(([k,em,lab])=>[em,lab,rows.filter(r=>r.kind===k)]).filter(g=>g[2].length);
  const name=id=>(id===(U&&U.id)?'You':'@'+(PM[id]||'a friend'));
  const m=modal('Who reacted',[body]);
  fill(body,[h('p',{class:'hint'},rows.length+(rows.length===1?' reaction':' reactions')),
-  groups.length?groups.map(([em,lab,list])=>h('div',{class:'rxg'},h('h4',{},em+' '+lab+' · '+list.length),h('p',{},list.map(r=>name(r.user_id)).join(', ')))):h('p',{class:'hint'},'No reactions yet.'),
+  groups.length?groups.map(([em,lab,list])=>h('div',{class:'rxg'},h('h4',{},em+' '+lab+' · '+list.length),h('div',{class:'rxl'},list.map(r=>h('span',{class:'rxp'},avatar(r.user_id,22),h('button',{class:'who',type:'button',onclick:()=>{m.close();profilePop(r.user_id)}},name(r.user_id))))))):h('p',{class:'hint'},'No reactions yet.'),
   h('div',{class:'row'},h('button',{class:'b on',onclick:()=>m.close()},'Close'))])}
 function postCard(p,home){
  const own=p.author===U.id;
@@ -873,10 +928,10 @@ function postCard(p,home){
   if(GUEST)return n?h('span',{class:'rxs'},em+' '+n):null;
   return h('button',{class:'rx b'+(mine?' on':''),'aria-label':lab+(mine?' (tap to remove)':''),'aria-pressed':mine?'true':'false',onclick:()=>act(()=>mine?SB.from('reactions').delete().eq('post_id',p.id).eq('user_id',U.id).eq('kind',k):SB.from('reactions').insert({post_id:p.id,kind:k}))},em+(n?' '+n:''))});
  const cms=[...p.comments].sort((a,b)=>a.created_at<b.created_at?-1:1).map(c=>{const mineC=c.author===U.id,ar=armed==='c'+c.id;
-  return h('div',{class:'cm'},h('b',{},'@'+(PM[c.author]||'friend')+' '),linkTags(c.body),c.sticker?h('img',{class:'cs',src:pub('stickers',c.sticker),alt:'Sticker'}):null,
+  return h('div',{class:'cm'},h('span',{class:'cmh'},byN(c.author),' '),linkTags(c.body),c.sticker?h('img',{class:'cs',src:pub('stickers',c.sticker),alt:'Sticker'}):null,
    mineC?h('button',{class:'x cx','aria-label':ar?'Tap again to delete your comment':'Delete your comment',onclick:()=>{if(ar)act(()=>SB.from('comments').delete().eq('id',c.id));else{armed='c'+c.id;render()}}},ar?'Sure?':'✕'):null)});
  const stkBtn=h('button',{class:'b',type:'button','aria-label':'Add a sticker to your comment',onclick:()=>pickSticker(path=>{CS[p.id]=path;render()})},CS[p.id]?h('img',{class:'cs sm',src:pub('stickers',CS[p.id]),alt:'Chosen sticker'}):'Sticker');
- return h('article',{class:'pol '+fcls(p.kind==='video'?'none':(p.frame||'none')),style:'--r:'+tilt(p.id)+'deg'},cardHead(p.kind==='video'?'none':(p.frame||'none'),phBox(p),p.caption||'','@'+(PM[p.author]||'friend')+(home?' · '+((folders.find(x=>x.id===p.folder_id)||{}).name||''):'')),
+ return h('article',{class:'pol '+fcls(p.kind==='video'?'none':(p.frame||'none')),style:'--r:'+tilt(p.id)+'deg'},cardHead(p.kind==='video'?'none':(p.frame||'none'),phBox(p),p.caption||'',byN(p.author,home?((folders.find(x=>x.id===p.folder_id)||{}).name||''):'')),
   h('div',{class:'row rxr'},rx,(p.reactions||[]).length?h('button',{class:'x rxwho',type:'button',onclick:()=>reactorsPop(p)},'See who reacted ('+p.reactions.length+')'):null),
   h('div',{class:'row'},h('button',{class:'b',onclick:()=>p.kind==='video'?saveVideo(p):savePop(p)},'Save'),home&&h('button',{class:'b',onclick:()=>openFolder(p.folder_id)},'Open folder'),own&&p.kind!=='video'&&h('button',{class:'b',onclick:()=>editor(p)},'Edit'),(own||ADM)&&h('button',{class:'b',onclick:del},armed===p.id?'Sure?':'Delete')),
   cms.length?cms:(GUEST?null:h('p',{class:'hint'},'No comments yet. Be the first!')),
@@ -905,7 +960,7 @@ function app(){
  const f=folders.find(x=>x.id===cur),isMem=f&&f.members.some(m=>m.user_id===U.id),owner=f&&f.creator===U.id;
  const out=[tabsRow(),h('p',{class:'m',role:'status'},msg)];
  if(!f){out.push(h('div',{class:'board'},h('div',{class:'empty'},'No folders yet. Tap “+ New folder” above to make your first one.')));return out}
- out.push(h('div',{class:'row'},h('span',{},h('strong',{},'Members: '),f.members.map(m=>'@'+(PM[m.user_id]||'friend')).join(', ')),
+ out.push(h('div',{class:'row'},h('span',{class:'mem'},h('strong',{},'Members: '),f.members.map(m=>h('span',{class:'rxp'},avatar(m.user_id,22),h('button',{class:'who',type:'button',onclick:()=>profilePop(m.user_id)},'@'+(PM[m.user_id]||'friend'))))),
   isMem&&h('button',{class:'b on',onclick:()=>editor({filter:'n',frame:'none',caption:'',stickers:[],created_at:new Date().toISOString()},{create:true})},'+ Add photo'),isMem&&h('button',{class:'b on',onclick:()=>editor({filter:'n',frame:'none',caption:'',stickers:[],created_at:new Date().toISOString()},{create:true,camera:true})},'Take photo'),isMem&&R2ON()?h('button',{class:'b on',onclick:videoModal},'+ Add video'):null,
   h('button',{class:'b',onclick:recapPop},'Year recap'),(owner||ADM)&&h('button',{class:'b',onclick:folderOptions},'Folder options')));
  if(!isMem)out.push(h('p',{class:'m'},'You can look, react and comment. Ask the folder’s creator to invite you to add photos.'));
@@ -966,7 +1021,7 @@ function updDock(){
  dTitle.textContent='Mixtape · '+(tracks.length?tracks.length+(tracks.length===1?' song':' songs'):'no songs yet');
  dAdd.style.display=isMem?'flex':'none'}
 function render(){
- const me=document.getElementById('me');me.replaceChildren(U?h('span',{},(GUEST?'Guest':(ADM?'Admin · ':'')+'@'+(PM[U.id]||''))+' ',(GUEST?null:h('button',{class:'b',id:'bellb',onclick:notifPop},'Notifications ',h('span',{class:'dot',style:'display:none'},''))),' ',h('button',{class:'b',onclick:settingsPop},'Settings'),' ',h('button',{class:'b',onclick:async()=>{await SB.auth.signOut();U=null;GUEST=false;ADM=false;VIEW='home';NT={items:[],seen:null,unseen:0};folders=[];posts=[];cur=null;render()}},'Sign out')):'');
+ const me=document.getElementById('me');me.replaceChildren(U?h('span',{class:'hdr'},(GUEST?null:h('button',{class:'who',type:'button','aria-label':'My profile',onclick:()=>profilePop(U.id)},avatar(U.id,28))),(GUEST?'Guest':(ADM?'Admin · ':'')+'@'+(PM[U.id]||''))+' ',(GUEST?null:h('button',{class:'b',id:'bellb',onclick:notifPop},'Notifications ',h('span',{class:'dot',style:'display:none'},''))),' ',h('button',{class:'b',onclick:settingsPop},'Settings'),' ',h('button',{class:'b',onclick:async()=>{await SB.auth.signOut();U=null;GUEST=false;ADM=false;VIEW='home';NT={items:[],seen:null,unseen:0};folders=[];posts=[];cur=null;render()}},'Sign out')):'');
  const ae=document.activeElement,ss=ae&&ae.selectionStart,se=ae&&ae.selectionEnd;
  document.getElementById('app').replaceChildren(...[].concat(U?app():auth()));
  if(ae&&ae.matches&&ae.matches('input,select')&&document.contains(ae)){ae.focus();try{if(ss!=null)ae.setSelectionRange(ss,se)}catch(e){}}
